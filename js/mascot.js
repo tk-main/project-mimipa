@@ -3,11 +3,14 @@
 import { escape } from './view.js';
 
 // 군별로 모자·배지·소품만 조금 달라진다. 몸통과 얼굴은 같은 미미.
+// 무엇을 참고했고 어떤 표식을 피하는지: docs/09_캐릭터디자인참조.md
 export const HATS = {
-  army: `<g data-hat="army"><path class="hat-army" d="M13 26c1-10 9-16 19-16s18 6 19 16z"/><path class="hat-army-brim" d="M30 25h26a3 3 0 0 1 0 6H30z"/><circle class="badge-gold" cx="25" cy="18" r="3"/></g>`,
+  // 육군: 국군 디지털 무늬 전투모 + 앞쪽 이병 계급장(작대기 하나). 금색 동그라미·별 같은 휘장은 쓰지 않는다.
+  army: `<g data-hat="army"><path class="hat-army" d="M13 26c1-10 9-16 19-16s18 6 19 16z"/><path class="hat-camo-a" d="M17 21h4v3h-4zM34 12.5h5v3h-5zM40 19h4v3h-4zM26 22h4v2.5h-4z"/><path class="hat-camo-b" d="M23.5 13h3.5v3h-3.5zM36 21h3v3h-3zM44.5 22.5h3v2.5h-3z"/><path class="hat-army-brim" d="M30 25h26a3 3 0 0 1 0 6H30z"/><rect class="hat-rank" x="28" y="16.8" width="8" height="2.4" rx=".6"/></g>`,
   navy: `<g data-hat="navy"><path class="hat-navy" d="M15 24c0-11 7-16 17-16s17 5 17 16z"/><rect class="hat-navy-band" x="12" y="21" width="40" height="5.5" rx="2.75"/><circle class="badge-gold" cx="32" cy="15" r="2.4"/><path class="scarf-navy" d="M22 50l10 6.5 10-6.5-3.5-1.6-6.5 3.6-6.5-3.6z"/></g>`,
   air: `<g data-hat="air"><path class="hat-air" d="M14 25l7-12h24l6 12z"/><path class="hat-air-fold" d="M21 13l6 12"/><path class="badge-wing" d="M26 19c2-2 4-2 6 0 2-2 4-2 6 0-2 1-4 1-6 0-2 1-4 1-6 0z"/></g>`,
-  marine: `<g data-hat="marine"><path class="hat-marine" d="M14 26l2-14h32l2 14z"/><path class="hat-marine-line" d="M16 19h32M24 12v13M40 12v13"/><circle class="badge-red" cx="32" cy="18" r="3.4"/><path class="badge-red-star" d="M32 15.6l.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z"/></g>`,
+  // 해병: 각진 윗면의 팔각모 + 디지털 무늬 + 금색 닻. 빨간 원 안의 별은 다른 나라 군모로 읽혀 쓰지 않는다(2026-12-14 검토).
+  marine: `<g data-hat="marine"><path class="hat-marine" d="M15 27l1.5-14 3-3.5h25l3 3.5 1.5 14z"/><path class="hat-camo-m1" d="M18 15h4v3h-4zM38 11h5v3h-5zM41 19.5h4v3h-4zM20.5 21h3.5v3h-3.5z"/><path class="hat-camo-m2" d="M24 10h3v2.5h-3zM43 14.5h3v3h-3zM36 22h3v2.5h-3z"/><path class="hat-marine-line" d="M16.5 13h31"/><path class="hat-marine-brim" d="M14.6 25h34.8a2.6 2.6 0 0 1 0 5.2H14.6a2.6 2.6 0 0 1 0-5.2z"/><g class="badge-anchor"><circle cx="32" cy="14.4" r="1.2"/><path d="M32 15.6v6.4M29.6 17.4h4.8M28.6 19.4q.2 2.8 3.4 2.8t3.4-2.8"/></g></g>`,
 };
 export const BRANCH_KEY = { 육군: 'army', 해군: 'navy', 공군: 'air', 해병: 'marine' };
 export const mimiSvg = () => SVG;
