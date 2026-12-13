@@ -514,6 +514,13 @@ main, .site-footer { position: relative; z-index: 1; }
 .advice-composer:focus-within { border-color: var(--green); box-shadow: 0 0 0 4px #3459e626, 0 8px 30px #1b2a4a24; }
 .advice-composer .button { justify-self: auto; min-height: 46px; }
 .advice-composer .hint { grid-column: 1 / -1; margin: 0 .5rem .1rem; font-size: .75rem; }
+/* ⓘ 안내: 입력칸 아랫줄 왼쪽의 작은 버튼. 평소엔 안내 문구를 접어 두고 누르면 펼친다 */
+.composer-info { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .25rem; min-height: 28px; margin: -.15rem 0 -.2rem; padding: 0 .4rem 0 .2rem; border: 0; border-radius: 999px; background: none; color: #8a93a6; font-size: .72rem; cursor: pointer; }
+.composer-info svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.composer-info .dot { fill: currentColor; stroke: none; }
+.composer-info:hover, .composer-info[aria-expanded="true"] { color: var(--green); background: var(--green-soft); }
+.composer-info:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.advice-composer .composer-note { background: #f5f7fb; border-radius: .6rem; padding: .5rem .65rem; }
 .advice-chart { background: #f8f9fc; }
 
 /* 내 프로필: 장바구니형 담기 */

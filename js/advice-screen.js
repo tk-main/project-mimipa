@@ -417,8 +417,20 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
       const turn = turns[[...thread.children].indexOf(item)];
       if (turn) sendReport(turn, form);
     });
+    // 입력칸 아래 안내 문구는 평소에 숨기고, ⓘ 버튼을 누르면 펼친다. Esc로 다시 접는다(창은 그대로).
+    const info = root.querySelector('[data-composer-info]');
+    const note = root.querySelector('#advice-privacy');
+    const showNote = open => { note.hidden = !open; info.setAttribute('aria-expanded', String(open)); };
+    info.addEventListener('click', () => showNote(note.hidden));
+    root.querySelector('#advice-form').addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || note.hidden) return;
+      event.stopPropagation();
+      showNote(false);
+      info.focus();
+    });
     root.querySelector('#advice-form').addEventListener('submit', event => {
       event.preventDefault();
+      showNote(false);
       const value = question.value;
       question.value = '';
       ask(value);
@@ -503,7 +515,8 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
         <label class="sr-only" for="advice-question">질문 입력</label>
         <textarea id="advice-question" aria-describedby="advice-privacy" maxlength="${QUESTION_LIMIT}" rows="1" required autocomplete="off" placeholder="예: 육군 정보보호병 면접 있어?"></textarea>
         <button class="button primary" type="submit">질문하기</button>
-        <p class="hint" id="advice-privacy">이름·연락처 등 개인정보는 적지 마세요.${RELAY_URL ? ' 답변을 만들기 위해 질문, 앞 대화, 찾은 공식 자료(프로필에 담은 전공·자격 이름 포함)를 중계 서버를 거쳐 Google Gemini에 보내요. 미미 답이 검사에 걸리거나 오류가 나면 고치기 위해 그 질문과 미미의 답을 기록해요(프로필·앞 대화 제외).' : ''}</p>
+        <button type="button" class="composer-info" data-composer-info aria-expanded="false" aria-controls="advice-privacy" aria-label="개인정보·자료 전송 안내 보기" title="개인정보·자료 전송 안내"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.8"/><circle class="dot" cx="10" cy="6.4" r=".9"/></svg><span aria-hidden="true">안내</span></button>
+        <p class="hint composer-note" id="advice-privacy" hidden>이름·연락처 등 개인정보는 적지 마세요.${RELAY_URL ? ' 답변을 만들기 위해 질문, 앞 대화, 찾은 공식 자료(프로필에 담은 전공·자격 이름 포함)를 중계 서버를 거쳐 Google Gemini에 보내요. 미미 답이 검사에 걸리거나 오류가 나면 고치기 위해 그 질문과 미미의 답을 기록해요(프로필·앞 대화 제외).' : ''}</p>
       </form>
     </section>`,
   };
