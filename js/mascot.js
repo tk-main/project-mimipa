@@ -3,6 +3,7 @@
 import { escape } from './view.js';
 
 // 군별로 모자·배지·소품만 조금 달라진다. 몸통과 얼굴은 같은 미미.
+// 무엇을 참고했고 어떤 표식을 피하는지: docs/09_캐릭터디자인참조.md
 export const HATS = {
   // 육군: 국군 디지털 무늬 전투모 + 앞쪽 이병 계급장(작대기 하나). 금색 동그라미·별 같은 휘장은 쓰지 않는다.
   army: `<g data-hat="army"><path class="hat-army" d="M13 26c1-10 9-16 19-16s18 6 19 16z"/><path class="hat-camo-a" d="M17 21h4v3h-4zM34 12.5h5v3h-5zM40 19h4v3h-4zM26 22h4v2.5h-4z"/><path class="hat-camo-b" d="M23.5 13h3.5v3h-3.5zM36 21h3v3h-3zM44.5 22.5h3v2.5h-3z"/><path class="hat-army-brim" d="M30 25h26a3 3 0 0 1 0 6H30z"/><rect class="hat-rank" x="28" y="16.8" width="8" height="2.4" rx=".6"/></g>`,
