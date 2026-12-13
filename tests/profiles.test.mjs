@@ -10,7 +10,7 @@ test('아무것도 없으면 빈 프로필 하나로 시작한다', () => {
   assert.equal(store.profiles.length, 1);
   assert.equal(activeProfile(store).name, DEFAULT_PROFILE_NAME);
   assert.deepEqual(activeProfile(store).selected, []);
-  assert.equal(activeProfile(store).branch, '육군');
+  assert.equal(activeProfile(store).branch, '전체', '새로 시작하면 관심 군은 전체');
 });
 
 test('예전 한 개짜리 프로필을 그대로 옮긴다', () => {
@@ -42,7 +42,7 @@ test('망가진 저장값은 고쳐서 읽는다', () => {
   assert.notEqual(store.profiles[0].id, store.profiles[1].id);
   assert.equal(store.active, store.profiles[0].id);
   assert.equal(store.profiles[0].name, '프로필 1');
-  assert.equal(store.profiles[0].branch, '육군');
+  assert.equal(store.profiles[0].branch, '전체', '모르는 군은 전체로');
   assert.deepEqual(store.profiles[0].selected, [{ name: 'A', type: '전공' }]);
   assert.equal(store.profiles[1].name.length, PROFILE_NAME_MAX);
   assert.deepEqual(store.profiles[1].selected, []);
@@ -86,4 +86,14 @@ test('원본 저장 모양은 바꾸지 않는다', () => {
   const copy = JSON.stringify(store);
   addProfile(store); renameProfile(store, 'p1', 'x'); updateActive(store, { selected: [] });
   assert.equal(JSON.stringify(store), copy);
+});
+
+test("관심 군 '전체'를 저장하고 읽는다. 예전에 고른 군은 그대로 둔다", () => {
+  const CHOICES = ['전체', ...BRANCHES];
+  const saved = JSON.stringify({ active: 'p1', profiles: [{ id: 'p1', name: '나', branch: '전체', selected: [] }, { id: 'p2', name: '동생', branch: '해군', selected: [] }] });
+  const store = readStore(saved, null, CHOICES);
+  assert.equal(store.profiles[0].branch, '전체');
+  assert.equal(store.profiles[1].branch, '해군');
+  assert.equal(activeProfile(addProfile(store)).branch, '전체', '새 프로필은 전체로 시작');
+  assert.equal(readStore(null, JSON.stringify({ branch: '전체', selected: [] }), CHOICES).profiles[0].branch, '전체');
 });

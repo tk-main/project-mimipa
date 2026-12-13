@@ -12,7 +12,8 @@ export const PROFILE_LIMIT = 5;
 export const PROFILE_NAME_MAX = 12;
 export const SELECTED_LIMIT = 30;
 export const DEFAULT_PROFILE_NAME = '내 프로필';
-const DEFAULT_BRANCH = '육군';
+// 새 프로필은 관심 군 '전체'(육·해·공·해병 모두)로 시작한다. 이미 저장된 프로필의 군은 그대로 둔다.
+export const DEFAULT_BRANCH = '전체';
 
 export function cleanName(value, fallback = DEFAULT_PROFILE_NAME) {
   const name = String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, PROFILE_NAME_MAX);

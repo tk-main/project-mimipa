@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { createCatalog, createProfileQueries, matchPositions, searchNames, enterSuggestion, blendSimilarity, similarityBucket, cosineSimilarity, normalizeCompare, toggleCompare, FALLBACK } from '../js/logic.js';
+import { createCatalog, createProfileQueries, matchPositions, filterCandidates, recruitmentGroups, branchGroups, branchesOf, searchNames, enterSuggestion, blendSimilarity, similarityBucket, cosineSimilarity, normalizeCompare, toggleCompare, FALLBACK } from '../js/logic.js';
 import { createSimilarityClient } from '../js/ai.js';
 import { createNameScorer } from '../js/embeddings.js';
 import { createDataStore, encodeNames, decodeNames, nameHash } from '../js/data.js';
@@ -287,4 +287,35 @@ assert.deepEqual(normalizeCompare([ids[0], ids[0], 'unknown', null, ...ids], ids
 for (const invalid of [null, {}, 'invalid', 3]) assert.deepEqual(normalizeCompare(invalid, ids), []);
 
 
+});
+
+test("관심 군 '전체'는 네 군 후보를 모두 찾고, 각 후보의 연결 근거는 그 후보의 군 자료만 쓴다", async () => {
+  assert.deepEqual(branchesOf('전체'), ['육군', '해군', '공군', '해병']);
+  assert.deepEqual(branchesOf('해군'), ['해군']);
+  assert.deepEqual(branchesOf('우주군'), []);
+  // 프로필 없이 전체 보기: 모든 군의 후보가 다 나온다.
+  assert.equal(matchPositions(positions, { branch: '전체' }, []).length, positions.length);
+  const name = (await store.names(manifest, '육군', '전공')).find(n => n.includes('컴퓨터'));
+  const selected = [{ name, type: '전공' }];
+  const rowsBy = {};
+  for (const b of branchesOf('전체')) rowsBy[b] = await store.lookup(manifest, b, selected[0]);
+  const all = matchPositions(positions, { branch: '전체', selected }, Object.values(rowsBy).flat());
+  for (const b of branchesOf('전체')) {
+    const one = matchPositions(positions, { branch: b, selected }, rowsBy[b]);
+    const part = all.filter(r => r.position.군 === b);
+    assert.deepEqual(part.map(r => r.position.id).sort(), one.map(r => r.position.id).sort(), b);
+    assert(part.every(r => r.links.every(row => row.branch === b)));
+  }
+  // 목록에서 한 군으로 좁히기와 군별 칩 수
+  const counts = Object.fromEntries(branchGroups(all, {}));
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), all.length);
+  assert.equal(filterCandidates(all, { listBranch: '해군' }).length, counts.해군);
+  assert(recruitmentGroups(all, false, '공군').every(([g]) => all.some(r => r.position.군 === '공군' && r.position.모집구분 === g)));
+  // 프로필 조회 묶음도 '전체'면 네 군을 다 조회한다.
+  const asked = [];
+  const queries = createProfileQueries(positions, async (b, item) => { asked.push(b); return store.lookup(manifest, b, item); }, () => {});
+  const q = queries.get('전체', selected);
+  while (q.status === 'loading') await nextTurn();
+  assert.deepEqual([...new Set(asked)].sort(), ['공군', '육군', '해군', '해병']);
+  assert.equal(q.results.length, all.length);
 });

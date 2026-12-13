@@ -1,4 +1,10 @@
 export const BRANCHES = ['육군', '해군', '공군', '해병'];
+// 관심 군 '전체': 네 군의 군사특기를 한꺼번에 찾는다. 저장·화면에서는 이 글자 그대로 쓴다.
+export const ALL_BRANCHES = '전체';
+export const BRANCH_CHOICES = [ALL_BRANCHES, ...BRANCHES];
+export const branchesOf = branch => branch === ALL_BRANCHES ? BRANCHES : BRANCHES.includes(branch) ? [branch] : [];
+// 문장 속에서 부를 이름: '전체 군에서 12개', '육군에서 12개'.
+export const branchPhrase = branch => branch === ALL_BRANCHES ? '전체 군' : branch;
 export const FALLBACK = {
   unknown: '확인 필요',
   empty: '선택한 전공·자격과 일치하는 공식 연결을 확인하지 못했습니다. 지원 불가라는 뜻은 아닙니다. 병무청 지원가능분야 검색에서 확인해 주세요.',
@@ -36,8 +42,9 @@ export function createCatalog(d1, manifest, report) {
 export function matchPositions(positions, conditions = {}, rows = []) {
   const { branch = '육군', selected = [], recruitment = '' } = conditions;
   const keys = new Set(selected.map(selectionKey));
-  return positions.filter(p => p.군 === branch && (!recruitment || p.모집구분 === recruitment)).map(position => {
-    const links = rows.filter(row => row.branch === branch && row.code === position.특기코드 && row.specialty === position.특기명 && keys.has(selectionKey(row)));
+  const scope = branchesOf(branch);
+  return positions.filter(p => scope.includes(p.군) && (!recruitment || p.모집구분 === recruitment)).map(position => {
+    const links = rows.filter(row => row.branch === position.군 && row.code === position.특기코드 && row.specialty === position.특기명 && keys.has(selectionKey(row)));
     const unique = [...new Map(links.map(row => [JSON.stringify(row), row])).values()];
     return { position, links: unique, score: new Set(unique.map(selectionKey)).size };
   }).filter(result => !keys.size || result.score > 0).sort(compareCandidates);
@@ -60,7 +67,7 @@ export function createProfileQueries(positions, lookup, onSettled) {
       const selections = selected.map(({ type, name }) => ({ type, name }));
       async function load() {
         try {
-          const groups = await Promise.all(selections.map(item => lookup(branch, item)));
+          const groups = await Promise.all(branchesOf(branch).flatMap(b => selections.map(item => lookup(b, item))));
           if (byBranch.get(branch) !== query) return;
           query.results = matchPositions(positions, { branch, selected: selections }, groups.flat());
           query.status = 'ready';
@@ -84,18 +91,25 @@ export function compareCandidates(a, b) {
     (b.rankingScore ?? b.score) - (a.rankingScore ?? a.score);
 }
 
-export function filterCandidates(results, { recruitment = '', joinedOnly = false } = {}) {
+// listBranch: 관심 군이 '전체'일 때 후보 목록에서만 한 군으로 좁혀 보는 필터('' = 모든 군).
+export function filterCandidates(results, { recruitment = '', joinedOnly = false, listBranch = '' } = {}) {
   return results.filter(({ position }) => (!joinedOnly || position.specialty) &&
-    (!recruitment || position.모집구분 === recruitment));
+    (!recruitment || position.모집구분 === recruitment) && (!listBranch || position.군 === listBranch));
 }
 
 // Counts use the same name-matched pool; the toggle narrows that pool before chips count it.
-export function recruitmentGroups(results, joinedOnly = false) {
+export function recruitmentGroups(results, joinedOnly = false, listBranch = '') {
   const counts = new Map();
-  for (const { position } of filterCandidates(results, { joinedOnly })) {
+  for (const { position } of filterCandidates(results, { joinedOnly, listBranch })) {
     if (position.모집구분) counts.set(position.모집구분, (counts.get(position.모집구분) ?? 0) + 1);
   }
   return [...counts].sort(([a], [b]) => a.localeCompare(b, 'ko'));
+}
+
+// '전체'일 때 군 필터 칩에 붙일 군별 후보 수(모집구분·조건 정보 필터를 먼저 적용한 수).
+export function branchGroups(results, { recruitment = '', joinedOnly = false } = {}) {
+  const pool = filterCandidates(results, { recruitment, joinedOnly });
+  return BRANCHES.map(branch => [branch, pool.filter(({ position }) => position.군 === branch).length]);
 }
 
 // 흔히 쓰는 말로 찾을 때 함께 위로 올릴 공식 이름. 담기는 값은 여전히 공식 이름 그대로다.
