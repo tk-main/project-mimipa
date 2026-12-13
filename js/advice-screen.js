@@ -503,7 +503,7 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
         <label class="sr-only" for="advice-question">질문 입력</label>
         <textarea id="advice-question" aria-describedby="advice-privacy" maxlength="${QUESTION_LIMIT}" rows="1" required autocomplete="off" placeholder="예: 육군 정보보호병 면접 있어?"></textarea>
         <button class="button primary" type="submit">질문하기</button>
-        <p class="hint" id="advice-privacy">이름·연락처 등 개인정보는 적지 마세요.${RELAY_URL ? ' 답변을 만들기 위해 질문, 앞 대화, 찾은 공식 자료(프로필에 담은 전공·자격 이름 포함)를 중계 서버를 거쳐 Google Gemini에 보내요. 미미 답이 검사에 걸리면 고치기 위해 그 질문과 미미의 답을 기록해요(프로필·앞 대화 제외).' : ''}</p>
+        <p class="hint" id="advice-privacy">이름·연락처 등 개인정보는 적지 마세요.${RELAY_URL ? ' 답변을 만들기 위해 질문, 앞 대화, 찾은 공식 자료(프로필에 담은 전공·자격 이름 포함)를 중계 서버를 거쳐 Google Gemini에 보내요. 미미 답이 검사에 걸리거나 오류가 나면 고치기 위해 그 질문과 미미의 답을 기록해요(프로필·앞 대화 제외).' : ''}</p>
       </form>
     </section>`,
   };

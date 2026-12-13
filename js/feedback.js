@@ -45,7 +45,7 @@ export function collectContext(win = window) {
 }
 
 export function errorMessage(status) {
-  if (status === 429) return '조금 전에 이미 보내 주셨어요. 10분쯤 뒤에 다시 보내 주세요.';
+  if (status === 429) return '지금 보내는 사람이 많아 잠시 막혔어요. 쓰신 내용은 그대로 있으니 10분쯤 뒤에 다시 보내 주세요.';
   if (status === 400 || status === 413) return `의견은 한 칸에 ${MESSAGE_MIN}자 이상 ${MESSAGE_MAX}자 이하로 적어 주세요.`;
   return '지금은 보내지 못했어요. 잠시 뒤에 다시 시도해 주세요.';
 }

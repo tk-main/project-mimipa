@@ -6,7 +6,7 @@ import { URLS, formatKoreanDate, formatYearMonth } from './view.js';
 import { findBranches, findNamedSlots } from './advice.js';
 import { pages } from './advice-answers.js';
 import { buildProfileInsight, profileLabel } from './insight.js';
-import { STATUS_SOURCE, STATUS_PAGE, formatStatusDate, formatStatusMonth, latestStatusRounds } from './status.js';
+import { STATUS_SOURCE, STATUS_PAGE, formatStatusDate, formatStatusMonth, getStatusPhase, latestStatusRounds } from './status.js';
 
 const norm = text => String(text ?? '').normalize('NFC').toLocaleLowerCase('ko').replace(/[\s·・‧ㆍ\-_()（）\[\]{}.,/]/g, '');
 const hasDigit = text => /\p{N}/u.test(String(text));
@@ -33,6 +33,16 @@ const HAS = { Y: '있음', N: '없음' };
 const YES = { Y: '예', N: '아니요' };
 const bound = value => typeof value === 'string' && value.trim() ? value.trim() : '';
 
+// 접수 기간이 지금 기준으로 지났는지. 모델은 오늘 날짜를 모르므로 앱이 알려 준다(지난 회차를 앞으로 있을 일처럼 말하지 않게).
+const PHASE_TEXT = { 마감: '마감(지난 회차)', '접수 중': '접수 중', 예정: '접수 전' };
+export function roundPhase(start, end, now = Date.now()) {
+  const [a, b] = [Date.parse(start), Date.parse(end)];
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a > b) return '';
+  return now < a ? PHASE_TEXT.예정 : now > b ? PHASE_TEXT.마감 : PHASE_TEXT['접수 중'];
+}
+const seoulDay = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
+  .format(new Date(now)).replaceAll('-', '');
+
 function withTimeout(promise, ms) {
   let timer;
   return Promise.race([promise, new Promise(resolve => { timer = setTimeout(() => resolve(null), ms); })]).finally(() => clearTimeout(timer));
@@ -48,6 +58,7 @@ export function createAgentTools(context, catalog) {
   const links = new Map();    // url → label
   const detailIds = new Set(positions.map(p => p.id));
   const d1Meta = d1.meta, d2Meta = manifest.meta;
+  const now = context.now ?? Date.now;
 
   function value(label, text, meta, scope = '') {
     const shown = String(text ?? '').trim();
@@ -81,6 +92,8 @@ export function createAgentTools(context, catalog) {
       const start = formatKoreanDate(round.접수시작, true), end = formatKoreanDate(round.접수종료, true);
       if (start !== FALLBACK.unknown) row['접수 시작'] = value(`${t} · 접수 시작`, start, d1Meta);
       if (end !== FALLBACK.unknown) row['접수 마감'] = value(`${t} · 접수 마감`, end, d1Meta);
+      const phase = roundPhase(round.접수시작, round.접수종료, now());
+      if (phase) row['접수 상태'] = phase;
       const enlistStart = formatYearMonth(round.입영시작월) ?? bound(round.입영시작월);
       const enlistEnd = formatYearMonth(round.입영종료월) ?? bound(round.입영종료월);
       if (enlistStart && enlistStart === enlistEnd) row['입영 월'] = value(`${t} · 입영 월`, enlistStart, d1Meta);
@@ -93,7 +106,7 @@ export function createAgentTools(context, catalog) {
     return {
       '자료 내 최신 회차': value(`${t} · 자료 내 최신 회차`, `${rounds[0].년도}년 ${rounds[0].회차}회차`, d1Meta),
       일정: rows.length === 1 ? rows[0] : rows,
-      주의: '자료에 있는 가장 최근 회차 일정이에요. 지금 접수 중이라는 뜻은 아니에요.',
+      주의: '자료에 있는 가장 최근 회차 일정이에요. 접수 상태가 마감이면 지난 일정이니, 다음 회차는 병무청 모집 공고에서 확인하라고 안내하세요.',
     };
   }
 
@@ -167,6 +180,8 @@ export function createAgentTools(context, catalog) {
         if (row.모집분야) entry.모집분야 = name(row.모집분야);
         if (row.입영월) entry['입영 월'] = value(`${t} · ${round} 입영 월`, formatStatusMonth(row.입영월), meta);
         if (row.접수시작 && row.접수종료) entry['접수 기간'] = value(`${t} · ${round} 접수 기간`, `${formatStatusDate(row.접수시작)} ~ ${formatStatusDate(row.접수종료)}`, meta);
+        const phase = PHASE_TEXT[getStatusPhase(row, seoulDay(now()))];
+        if (phase) entry['접수 상태'] = phase;
         for (const field of ['모집인원', '접수인원', '지원율']) {
           entry[field] = row[field] ? value(`${t} · ${round} ${field}`, field === '지원율' ? row[field] : `${row[field]}명`, meta) : '자료에 없음';
         }

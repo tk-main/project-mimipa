@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { finalizeAgentAnswer, fixParticle, runAgent, renderAgentAnswer } from '../js/agent.js';
+import { finalizeAgentAnswer, fixParticle, retryNote, runAgent, renderAgentAnswer } from '../js/agent.js';
 import { createAgentTools } from '../js/agent-tools.js';
 import { adviceCatalog } from '../js/advice.js';
 import { createDataStore } from '../js/data.js';
@@ -248,4 +248,26 @@ test('a specialty ref used as a value ({s1}예요) drops that sentence instead o
   const result = finalizeAgentAnswer('육군 정보보호병은 면접이 {v1} 기준 {s1}예요. 연간 모집은 [s1]이에요. 공군 정보보호병({s2})도 볼까요?', { values, onDrop: (s, reason) => drops.push(reason) });
   assert.equal(result.plain, '공군 정보보호병도 볼까요?');
   assert.deepEqual(drops, ['placeholder', 'placeholder']);
+});
+
+test('schedules tell the model whether the round is already closed, so past dates are not read as upcoming', async () => {
+  const { roundPhase } = await import('../js/agent-tools.js');
+  const s = '2026-09-30T14:00:00+09:00', e = '2026-10-07T14:00:00+09:00';
+  assert.equal(roundPhase(s, e, Date.parse('2026-12-13T00:00:00Z')), '마감(지난 회차)');
+  assert.equal(roundPhase(s, e, Date.parse('2026-10-01T00:00:00Z')), '접수 중');
+  assert.equal(roundPhase(s, e, Date.parse('2026-09-01T00:00:00Z')), '접수 전');
+  assert.equal(roundPhase('', e), '');
+  const later = createAgentTools(context({ now: () => Date.parse('2030-01-01T00:00:00Z') }), catalog);
+  const found = later.preload('육군 정보보호병 접수 언제야?')['질문에 나온 특기'][0];
+  const rows = [found.요약.일정].flat();
+  assert(rows.every(row => row['접수 상태'] === '마감(지난 회차)'), JSON.stringify(rows));
+  const status = await later.run('get_specialty_details', { refs: [found.ref], topics: ['접수현황'] });
+  assert.equal(JSON.stringify(status).includes('마감(지난 회차)'), true, JSON.stringify(status).slice(0, 300));
+});
+
+test('retry note quotes the dropped sentence and explains specialty refs', () => {
+  const note = retryNote([{ sentence: '육군 정보보호병 면접은 {s1} 면접 값이고요.', reason: 'placeholder' }]);
+  assert.match(note, /빠진 문장: "육군 정보보호병 면접은 \{s1\} 면접 값이고요\."/);
+  assert.match(note, /특기 ref는 값이 아니라서/);
+  assert.doesNotMatch(retryNote([{ sentence: '1500명이에요.', reason: 'number' }]), /특기 ref/);
 });
