@@ -212,7 +212,12 @@ async function post(url, body, fetcher, ms, trace = {}) {
 // 답이 통째로 걸렸거나, 자료 없이 숫자 칸을 써서 사실 문장이 빠졌을 때 한 번만 다시 쓰게 한다.
 export function retryNote(drops) {
   const reasons = [...new Set(drops.map(d => DROP_REASONS[d.reason] ?? d.reason))];
+  // 어떤 문장이 왜 빠졌는지 보여 줘야 같은 답을 그대로 되풀이하지 않는다(12-13 운영 기록 #11).
+  const quoted = [...new Set(drops.map(d => d.sentence).filter(Boolean))].slice(0, 3).map(s => `"${String(s).slice(0, 160)}"`).join(', ');
+  const refHint = drops.some(d => /\{\s*s\d+\s*\}/i.test(d.sentence ?? ''))
+    ? '{s1} 같은 특기 ref는 값이 아니라서 답변에 쓰면 안 돼요. 특기는 이름으로 쓰고, 면접처럼 있음/없음인 값은 "면접이 없어요"처럼 말로 쓰세요. ' : '';
   return `[앱 안내] 방금 답의 문장 ${drops.length}개를 화면에 보여 줄 수 없었어요(이유: ${reasons.join(', ')}). ` +
+    (quoted ? `빠진 문장: ${quoted}. 같은 문장을 되풀이하지 말고 고쳐 쓰세요. ` : '') + refHint +
     '숫자·날짜·기간이 필요하면 먼저 도구로 자료를 받고, 받은 결과에 있는 {v번호}만 쓰세요. 도구에도 없는 내용이면 자료에 없다고 말하고 공식 안내를 권하세요. ' +
     '합격 가능성·지원율 해석·자격 판정과 특기 업무 설명은 쓰지 마세요. 같은 질문에 다시 답해 주세요.';
 }

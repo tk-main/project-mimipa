@@ -9,9 +9,9 @@
 export const MESSAGE_MIN = 5;
 export const MESSAGE_MAX = 500;
 export const NAME_MAX = 20;
-export const PER_IP_PER_WINDOW = 3;
+export const PER_IP_PER_WINDOW = 6; // 같은 와이파이(학교·기숙사)에서 여럿이 보내도 막히지 않게 넉넉히
 export const IP_WINDOW_MS = 10 * 60_000;
-export const GLOBAL_PER_HOUR = 60;
+export const GLOBAL_PER_HOUR = 150; // 이슈 수 기준(상세 의견은 한 번에 최대 5개)
 const MAX_BYTES = 24 * 1024; // 상세 모드 5칸 × 500자, 미미 대화 기록(원래 답 4,000자)까지
 const PAGES = new Set(['시작 화면', '입대 안내', '내 프로필', '군사특기 찾기', '후보 목록', '비교함', '군사특기 상세', '미미에게 묻기', '기타']);
 
