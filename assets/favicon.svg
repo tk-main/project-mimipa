@@ -8,5 +8,6 @@
   <path d="M28 46q4 3.5 8 0" fill="none" stroke="#13203a" stroke-width="2" stroke-linecap="round"/>
   <path d="M13 26c1-10 9-16 19-16s18 6 19 16z" fill="#4b6b3c"/>
   <path d="M30 25h26a3 3 0 0 1 0 6H30z" fill="#3a5530"/>
-  <circle cx="25" cy="18" r="3" fill="#f2c14e"/>
+  <!-- 전투모 앞 이병 계급장(작대기 하나). 탭 아이콘은 작아서 위장무늬는 뺐다. -->
+  <rect x="27" y="16.5" width="10" height="3" rx=".8" fill="#1d2118"/>
 </svg>
