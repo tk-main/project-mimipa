@@ -605,25 +605,74 @@ document.querySelector('.skip-link').addEventListener('click', event => { event.
 const drawer = document.querySelector('#assistant-drawer');
 const backdrop = document.querySelector('.drawer-backdrop');
 let mascot;
+// 대화창 안에서 보던 자리 지키기. 창을 닫았다 열거나 '크게 보기'로 폭이 바뀌어 글이 다시 흘러도
+// 보던 내용이 그 자리에 있게 한다(예전에는 스크롤 숫자만 남아 엉뚱한 곳이 보였다).
+// 열릴 때 커지는 애니메이션(transform) 중에도 맞도록 화면 좌표가 아니라 offsetTop으로 잰다.
+const chatBody = drawer.querySelector('.drawer-body');
+function topInChat(el) {
+  let y = 0, node = el;
+  while (node && node !== chatBody) { y += node.offsetTop; node = node.offsetParent; }
+  return node === chatBody ? y : null;
+}
+function chatAnchor(el) {
+  const y = el && topInChat(el);
+  return y === null || y === undefined ? null : { el, offset: y - chatBody.scrollTop };
+}
+function restoreChat(anchor) {
+  const y = anchor?.el.isConnected ? topInChat(anchor.el) : null;
+  if (y !== null && y !== undefined) chatBody.scrollTop = y - anchor.offset;
+}
+// 맨 위에 보이는 대화 차례(li). 닫았다 열면 대화가 새로 그려지므로 몇 번째 차례인지로 기억한다.
+let savedChat = null;
+function rememberChat() {
+  if (!chatBody.scrollTop) { savedChat = null; return; }
+  const items = [...chatBody.querySelectorAll('.advice-thread > li')];
+  const index = items.findIndex(li => topInChat(li) + li.offsetHeight > chatBody.scrollTop);
+  savedChat = index < 0 ? { bottom: true } : { index, offset: topInChat(items[index]) - chatBody.scrollTop };
+}
+// 넓은 화면(1100px 이상)에서는 대화창 자리를 비우려고 본문 폭이 줄었다 늘었다 한다. 그때 글이 다시 흘러
+// 읽던 곳이 다른 내용으로 바뀌어 보였다(브라우저의 자동 위치 보정은 폭 변경 때 꺼진다). 보던 요소를 같은 높이에 다시 맞춘다.
+function keepPagePosition(change) {
+  if (innerWidth < 1100 || scrollY < 1) return change();
+  const box = main.getBoundingClientRect(), top = (document.querySelector('.site-header')?.offsetHeight ?? 0) + 24;
+  const el = [0, 60, 140].map(dy => document.elementFromPoint(box.left + box.width / 2, top + dy))
+    .find(hit => hit && hit !== main && main.contains(hit));
+  const before = el?.getBoundingClientRect().top;
+  change();
+  if (el) window.scrollBy(0, el.getBoundingClientRect().top - before);
+}
 function openDrawer() {
   if (!advice) return;
   // 열 때마다 다시 그려 프로필 변경을 반영한다. 대화 내역(turns)은 advice 화면이 기억한다.
-  drawer.querySelector('.drawer-body').innerHTML = advice.html();
-  advice.mount(drawer.querySelector('.drawer-body'));
+  chatBody.innerHTML = advice.html();
+  advice.mount(chatBody);
   if (drawer.classList.contains('expanded') !== wantExpanded) setExpanded(wantExpanded, { walk: false, remember: false });
   drawer.hidden = false;
   backdrop.hidden = false;
-  document.body.classList.add('drawer-open');
+  keepPagePosition(() => document.body.classList.add('drawer-open'));
   document.body.classList.toggle('drawer-expanded', drawer.classList.contains('expanded'));
+  const li = savedChat?.index >= 0 && chatBody.querySelectorAll('.advice-thread > li')[savedChat.index];
+  if (li) restoreChat({ el: li, offset: savedChat.offset });
+  else chatBody.scrollTop = savedChat?.bottom ? chatBody.scrollHeight : 0;
   advice.warm();
   mascot?.setOpen(true, drawer);
-  drawer.querySelector('#advice-question')?.focus();
+  // 휴대폰에서는 열자마자 키보드가 올라와 창 절반을 가리고 시트가 들썩이므로 입력칸 대신 창에 초점을 둔다(누르면 바로 입력).
+  if (matchMedia('(pointer: coarse)').matches) drawer.focus({ preventScroll: true });
+  else drawer.querySelector('#advice-question')?.focus({ preventScroll: true });
 }
 // 크게 보기: 화면 가운데에 넓게 펼친다(다시 누르면 원래 크기). 이번 방문 동안 고른 크기를 기억한다.
 const expandButton = drawer.querySelector('.drawer-expand');
 let wantExpanded = false;
 function setExpanded(on, { walk = true, remember = true } = {}) {
+  // 폭이 바뀌면 글줄이 다시 흐른다. 맨 위에 보이던 내용을 기준으로 같은 자리를 다시 맞춘다.
+  let anchor = null;
+  if (!drawer.hidden && chatBody.scrollTop) {
+    const box = chatBody.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + 12);
+    anchor = chatBody.contains(hit) && hit !== chatBody ? chatAnchor(hit) : null;
+  }
   drawer.classList.toggle('expanded', on);
+  restoreChat(anchor);
   document.body.classList.toggle('drawer-expanded', on && !drawer.hidden);
   expandButton.setAttribute('aria-pressed', String(on));
   expandButton.setAttribute('aria-label', on ? '대화창 원래 크기로' : '대화창 크게 보기');
@@ -642,11 +691,12 @@ addEventListener('hashchange', () => {
   else if (drawer.classList.contains('expanded')) setExpanded(false, { remember: false });
 });
 function closeDrawer() {
+  rememberChat();
   drawer.hidden = true;
   document.body.classList.remove('drawer-expanded');
   backdrop.hidden = true;
   drawer.style.transform = '';
-  document.body.classList.remove('drawer-open');
+  keepPagePosition(() => document.body.classList.remove('drawer-open'));
   mascot?.setOpen(false);
   mascot?.home();
   document.querySelector('.mimi-button')?.focus();

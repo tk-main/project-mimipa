@@ -50,13 +50,18 @@ function renderPicker(picker) {
   return `<div class="advice-picker">${searchable
     ? `<label>${escape(label)}<input class="advice-search" type="search" autocomplete="off" data-picker-search placeholder="공식 이름 일부 입력"></label>`
     : `<p>${escape(label)}</p>`}
-    <p class="hint" role="status" data-picker-count></p><div class="advice-chips advice-options" data-picker-options aria-label="선택지"></div>
+    <div class="advice-results" data-picker-results><div class="advice-chips advice-options" data-picker-options aria-label="선택지"></div><p class="hint" role="status" data-picker-count></p></div>
     ${picker.options !== picker.all ? '<button type="button" class="button text-button" data-all-options>전체 목록에서 찾기</button>' : ''}
     </div>`;
 }
 
 function showOptions(node, picker, query = '') {
   const term = query.trim().normalize('NFC').toLocaleLowerCase('ko');
+  // 검색어를 바꿀 때마다 결과 칸이 줄었다 늘었다 하면 대화창 내용 전체가 위아래로 튄다(맨 아래까지 내려 둔 상태에서
+  // 내용이 짧아지면 스크롤이 끌려 올라가기 때문). 이 선택지에서 한 번 보인 가장 큰 높이는 비워 둔 채 유지한다.
+  const results = node.querySelector('[data-picker-results]');
+  const shown = results.offsetHeight;
+  if (shown > (parseFloat(results.style.minHeight) || 0)) results.style.minHeight = `${shown}px`;
   const count = node.querySelector('[data-picker-count]');
   count.textContent = '';
   const matches = [];
@@ -73,6 +78,30 @@ function showOptions(node, picker, query = '') {
   node.querySelector('[data-picker-options]').innerHTML = matches.join('');
 }
 
+// 대화창 안에서 el이 다 보이게 최소한만 스크롤한다. 아래쪽에 붙어 있는 질문 입력창(composer)이 가리는 만큼은 빼고 계산한다.
+// el이 보이는 칸보다 크면 위쪽(제목·검색 칸)이 보이게 맞춘다.
+function visibleArea(box) {
+  const view = box.getBoundingClientRect(), gap = 12;
+  return { top: view.top + gap, bottom: view.bottom - (box.querySelector('.advice-composer')?.offsetHeight ?? 0) - gap };
+}
+function reveal(el, smooth = false) {
+  const box = el.closest('.drawer-body');
+  if (!box) return el.scrollIntoView({ block: 'nearest' });
+  const { top, bottom } = visibleArea(box), rect = el.getBoundingClientRect();
+  let delta = rect.bottom > bottom ? rect.bottom - bottom : 0;
+  if (rect.top - delta < top) delta = rect.top - top;
+  if (Math.abs(delta) < 1) return;
+  const calm = !smooth || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollBy({ top: delta, behavior: calm ? 'auto' : 'smooth' });
+}
+// 사용자가 아직 그 질문을 보고 있는지(다른 곳으로 스크롤해 가지 않았는지).
+function inSight(el) {
+  const box = el?.closest('.drawer-body');
+  if (!box || !el.getClientRects().length) return false;
+  const { top, bottom } = visibleArea(box), rect = el.getBoundingClientRect();
+  return rect.bottom > top && rect.top < bottom + 12;
+}
+
 export function createAdviceScreen(context, catalog, client, reporter = createMimiReporter()) {
   const turns = [];
   let root, thread, classification, warming = null;
@@ -86,6 +115,10 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
   function update(turn, focus = false) {
     const item = thread?.children[turn.index];
     if (!item || !root.isConnected) return;
+    // 답이나 선택지가 새로 뜰 때 질문을 보고 있던 사람에게는 새 내용이 보이게 부드럽게 내려 준다.
+    // (예전에는 답이 입력창 아래에 숨어 직접 스크롤해야 보였다.) 다른 곳을 읽으러 올라가 있으면 건드리지 않는다.
+    const follow = item.dataset.status !== turn.status && ['answer', 'pick'].includes(turn.status) && inSight(item.querySelector('.advice-question'));
+    item.dataset.status = turn.status;
     const moveFocus = focus || (turn.status !== 'classifying' && item.contains(document.activeElement));
     const label = turn.pattern ? patternsById.get(turn.pattern).label : '';
     const menu = ['classifying', 'menu'].includes(turn.status);
@@ -104,8 +137,11 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
     if (turn.status === 'pick') showOptions(item, turn.picker);
     if (moveFocus) {
       const target = item.querySelector('[data-picker-search], [data-option], [data-pattern]') || item.querySelector('.advice-answer');
-      target.focus();
-    }
+      // 선택지가 뜨면 검색 칸만 겨우 보이고 목록은 아래 입력창 뒤에 숨던 문제: 선택지 전체가 보이게 맞춘다.
+      const picker = turn.status === 'pick' && item.querySelector('.advice-picker');
+      target.focus({ preventScroll: Boolean(picker) });
+      if (picker) reveal(picker);
+    } else if (follow) reveal(item.querySelector('.advice-picker') || item, true);
   }
 
   function transition(turn, status, message, focus = false) {
@@ -204,6 +240,13 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
       });
     }
     return pickTargets(selected);
+  }
+
+  // 방금 생긴 차례로 초점을 옮기고, 선택지가 있으면 선택지 전체가(없으면 차례 윗부분부터) 보이게 맞춘다.
+  function focusLast() {
+    const last = thread.lastElementChild;
+    (last.querySelector('[data-picker-search], [data-option]') || last.querySelector('.advice-answer'))?.focus({ preventScroll: true });
+    reveal(last.querySelector('.advice-picker') || last);
   }
 
   function addTurn(question) {
@@ -395,9 +438,7 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
       if (button.hasAttribute('data-followup')) {
         const next = addTurn(patternsById.get(button.dataset.followup).label);
         selectPattern(next, button.dataset.followup);
-        const last = thread.lastElementChild;
-        last.scrollIntoView({ block: 'nearest' });
-        return (last.querySelector('[data-picker-search], [data-option]') || last.querySelector('.advice-answer')).focus();
+        return focusLast();
       }
       const item = button.closest('.advice-thread > li');
       const turn = item ? turns[[...thread.children].indexOf(item)] : null;
@@ -405,8 +446,7 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
         if (turn) return selectPattern(turn, button.dataset.pattern);
         const direct = addTurn(patternsById.get(button.dataset.pattern).label);
         selectPattern(direct, button.dataset.pattern);
-        const last = thread.lastElementChild;
-        (last.querySelector('[data-picker-search], [data-option]') || last.querySelector('.advice-answer')).focus();
+        focusLast();
       } else if (button.hasAttribute('data-report-mimi')) {
         openReport(turn, button);
       } else if (button.hasAttribute('data-report-cancel')) {
