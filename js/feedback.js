@@ -277,11 +277,17 @@ function showInvite(openFeedback, storage, mimi) {
       </div>
     </div>
     <div class="invite-body">
-      <ul class="invite-features">
-        <li class="ai"><span class="invite-ico" aria-hidden="true">✦</span><strong>AI 미미에게 묻기</strong><small>"정보처리기사 있으면 어디가 좋아?"처럼 편하게 물어보면 병무청 자료를 찾아 근거와 함께 답해요</small></li>
-        <li><span class="invite-ico" aria-hidden="true">⌕</span><strong>내 조건으로 찾기</strong><small>전공·자격증과 연결된 육군·해군·공군·해병 군사특기만 골라 보여 줘요</small></li>
-        <li><span class="invite-ico" aria-hidden="true">⇆</span><strong>한눈에 비교</strong><small>모집 조건과 일정을 나란히 놓고 비교해요</small></li>
-      </ul>
+      <section class="invite-why" aria-labelledby="invite-why-title">
+        <h3 id="invite-why-title">미미파는 왜 만들었나요</h3>
+        <p>공식 정보는 병무청에 다 있지만, 여러 화면에 나뉘어 있어 직접 모아 보기가 번거로워요.</p>
+        <ul class="invite-why-rows">
+          <li><span class="why-problem"><span class="sr-only">미미파 없이</span>정보가 여러 화면에</span><span class="sr-only">미미파에서는</span><span class="why-fix">조건·일정·접수현황을 <strong>한 화면에</strong></span></li>
+          <li><span class="why-problem"><span class="sr-only">미미파 없이</span>군·회차마다 다시 검색</span><span class="sr-only">미미파에서는</span><span class="why-fix">프로필 한 번으로 <strong>네 군을 한꺼번에</strong></span></li>
+          <li><span class="why-problem"><span class="sr-only">미미파 없이</span>나란히 볼 곳이 없음</span><span class="sr-only">미미파에서는</span><span class="why-fix"><strong>비교함</strong>에 3개까지 담아 한 표로</span></li>
+          <li class="ai"><span class="why-problem"><span class="sr-only">미미파 없이</span>모집구분·회차… 낯선 말</span><span class="sr-only">미미파에서는</span><span class="why-fix"><strong>AI 미미</strong>가 쉬운 말로, 원문 링크와 함께</span></li>
+        </ul>
+        <small>정보를 모아 보여 줄 뿐, 지원 자격 판정이나 합격 예측은 하지 않아요. 최종 확인은 병무청에서 해요.</small>
+      </section>
       <section class="invite-ask">
         <h3>이렇게 써 보세요 <span>5분이면 충분해요</span></h3>
         <ol class="invite-steps">
