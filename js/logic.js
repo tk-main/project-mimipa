@@ -85,10 +85,14 @@ export function createProfileQueries(positions, lookup, onSettled) {
 }
 
 // Presentation order only: an exact approved join is never an eligibility judgment.
+// 마지막 기준: 앞의 기준이 모두 같을 때만 최근 1년 접수 인원이 많은 군사특기를 먼저(js/applicants.js). 자료 없는 특기는 그 안에서 맨 뒤.
+// 경쟁률·합격 가능성이 아니라 '몇 명이 접수했나'일 뿐이다.
+const applicantsOf = result => result.position.recentApplicants ?? -1;
 export function compareCandidates(a, b) {
   return Number(Boolean(b.position.specialty)) - Number(Boolean(a.position.specialty)) ||
     relationPriority(b) - relationPriority(a) || b.score - a.score ||
-    (b.rankingScore ?? b.score) - (a.rankingScore ?? a.score);
+    (b.rankingScore ?? b.score) - (a.rankingScore ?? a.score) ||
+    applicantsOf(b) - applicantsOf(a);
 }
 
 // listBranch: 관심 군이 '전체'일 때 후보 목록에서만 한 군으로 좁혀 보는 필터('' = 모든 군).
