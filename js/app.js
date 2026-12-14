@@ -9,6 +9,7 @@ import { createAdviceScreen } from './advice-screen.js';
 import { createMascot, mimiSvg } from './mascot.js';
 import { renderGuide, guideIntro } from './guide.js';
 import { setupFeedback } from './feedback.js';
+import { trackViewport, holdTouchScroll, holdDialogScroll } from './viewport.js';
 import { formatKoreanDate, escape, URLS, link, official, raw, dateMarkup, source, sourcesBox, sourceFootnote, identity, recruitment, schedule, conditionBadges, evidenceSummary, evidence, rawConditions, compareTable } from './view.js';
 
 import { aboutDuty, glance, hasConditionValue } from './view.js'; // 특기 상세 화면(하는 일·한눈에 보기·접힌 원문)
@@ -640,6 +641,7 @@ let mascot;
 // 보던 내용이 그 자리에 있게 한다(예전에는 스크롤 숫자만 남아 엉뚱한 곳이 보였다).
 // 열릴 때 커지는 애니메이션(transform) 중에도 맞도록 화면 좌표가 아니라 offsetTop으로 잰다.
 const chatBody = drawer.querySelector('.drawer-body');
+const chatFoot = drawer.querySelector('.drawer-foot');
 function topInChat(el) {
   let y = 0, node = el;
   while (node && node !== chatBody) { y += node.offsetTop; node = node.offsetParent; }
@@ -677,6 +679,9 @@ function openDrawer() {
   // 열 때마다 다시 그려 프로필 변경을 반영한다. 대화 내역(turns)은 advice 화면이 기억한다.
   chatBody.innerHTML = advice.html();
   advice.mount(chatBody);
+  // 입력칸은 스크롤되는 대화 밖, 창 바닥에 둔다. 대화 안(sticky)에 있으면 iPhone에서 대화를 끝까지 끌어올릴 때
+  // 튕기는 동작에 입력칸도 딸려 올라가 그 아래가 비어 보였다. 입력칸 이벤트는 폼에 직접 걸려 있어 옮겨도 그대로 동작한다.
+  chatFoot.replaceChildren(...chatBody.querySelectorAll('.advice-composer'));
   if (drawer.classList.contains('expanded') !== wantExpanded) setExpanded(wantExpanded, { walk: false, remember: false });
   drawer.hidden = false;
   backdrop.hidden = false;
@@ -734,6 +739,11 @@ function closeDrawer() {
 }
 drawer.querySelector('.drawer-close').addEventListener('click', closeDrawer);
 backdrop.addEventListener('click', closeDrawer);
+// 휴대폰: 키보드가 올라온 동안 시트·의견 창을 실제로 보이는 칸에 맞추고(css --vv-*), 시트 위에서 끌 때 뒤 화면이 따라 스크롤되거나 시트가 튕기지 않게 한다.
+trackViewport();
+holdTouchScroll(drawer);
+holdTouchScroll(backdrop);
+holdDialogScroll();
 // 휴대폰 시트: 위쪽 손잡이(머리 줄)를 아래로 끌어내리면 닫힌다. 조금만 끌면 제자리로 돌아간다.
 {
   const head = drawer.querySelector('.drawer-head');
@@ -839,7 +849,7 @@ async function suggestFromQuestion(question) {
   const form = drawer.querySelector('#advice-form');
   if (!form) return;
   let box = drawer.querySelector('.autofill');
-  if (!box) { box = document.createElement('section'); box.className = 'autofill'; box.setAttribute('aria-label', '미미의 입력 제안'); form.before(box); }
+  if (!box) { box = document.createElement('section'); box.className = 'autofill'; box.setAttribute('aria-label', '미미의 입력 제안'); (chatBody.querySelector('.advice') ?? chatBody).append(box); }
   box.innerHTML = `<p class="autofill-title"><span class="advice-avatar small" aria-hidden="true"></span>대화에서 알게 된 내용을 채워 둘까요?</p><ul>${offers.map((o, i) =>
     `<li data-offer="${i}"><span>${o.text}</span><span class="autofill-actions"><button type="button" class="button primary" data-accept="${i}">${o.kind === 'branch' ? '바꾸기' : '담기'}</button><button type="button" class="button text-button" data-skip="${i}">괜찮아요</button></span></li>`).join('')}</ul>`;
   box._offers = offers;

@@ -679,7 +679,6 @@ main, .site-footer { position: relative; z-index: 1; }
 .assistant-drawer:focus { outline: none; }
 .drawer-body .advice { max-width: none; }
 .drawer-body .advice-heading { display: none; }
-.drawer-body .advice-composer { bottom: 0; }
 .drawer-body .advice-question { max-width: 92%; }
 .tour-chip { margin-bottom: .6rem; }
 /* 넓은 화면에서는 본문을 왼쪽으로 비켜 대화창이 후보 목록·비교함을 가리지 않게 한다(크게 보기 중에는 비키지 않음). */
@@ -695,7 +694,7 @@ main, .site-footer { position: relative; z-index: 1; }
 .assistant-drawer.expanded .drawer-expand .icon-shrink { display: inline; }
 .assistant-drawer.expanded { left: max(24px, calc(50vw - 440px)); right: max(24px, calc(50vw - 440px)); top: 104px; bottom: 28px; width: auto; height: auto; transform-origin: center; }
 .assistant-drawer.expanded .drawer-body .advice > :not(.advice-composer) { max-width: 760px; margin-inline: auto; width: 100%; }
-.assistant-drawer.expanded .drawer-body .advice-composer { padding-inline: max(.85rem, calc((100% - 760px) / 2)); }
+.assistant-drawer.expanded .drawer-foot .advice-composer { padding-inline: max(.85rem, calc((100% - 760px) / 2)); }
 body.drawer-expanded .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 44; background: #1b2a4a59; animation: fade-in .2s ease-out; }
 body.drawer-expanded .drawer-backdrop[hidden] { display: none; }
 body.drawer-expanded { overflow: hidden; }
@@ -736,10 +735,13 @@ body[data-branch="air"] .drawer-head { background: #1f4f86; }
 body[data-branch="marine"] .drawer-head { background: #3b2a2a; }
 
 /* 대화창 다듬기 */
-.drawer-body { padding: 1rem 1rem 0; overscroll-behavior: contain; }
+.drawer-body { padding: 1rem; overscroll-behavior: contain; }
 .drawer-body .advice { display: flex; flex-direction: column; min-height: 100%; }
-.drawer-body .advice-composer { margin-top: auto; bottom: 0; border-radius: 1rem 1rem 0 0; margin-inline: -1rem; padding: .7rem .9rem .6rem; box-shadow: 0 -6px 20px #1b2a4a14; border-width: 1px 0 0; }
-.drawer-body .advice-thread > li { scroll-margin-bottom: 9rem; }
+/* 입력칸은 스크롤되는 대화(.drawer-body) 밖, 창 바닥(.drawer-foot)에 붙어 있다(js/app.js openDrawer가 옮긴다).
+   예전엔 대화 안에 sticky로 붙어 있어서 iPhone에서 대화를 끝까지 끌어올리면(튕김) 입력칸도 같이 딸려 올라가고 그 아래가 비었다. */
+.drawer-foot { flex: none; position: relative; z-index: 1; }
+.drawer-foot .advice-composer { position: static; margin: 0; border-radius: 0; padding: .7rem .9rem .6rem; box-shadow: 0 -6px 20px #1b2a4a14; border-width: 1px 0 0; }
+.drawer-body .advice-thread > li { scroll-margin-bottom: 1rem; }
 .drawer-body .advice-welcome { margin-bottom: .2rem; }
 .drawer-body .advice-bubble .advice-chips { gap: .35rem; }
 .drawer-body .advice-bubble .chip { min-height: 38px; padding: .35rem .75rem; }
@@ -883,12 +885,12 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 .drawer-body .advice-bubble .chip:hover { border-color: var(--green); color: var(--green); background: var(--green-soft); }
 
 /* 입력창: 화면 바닥에 붙은 흰 띠 위에, 다른 입력칸과 같은 모양의 둥근 칸 + 버튼 */
-.drawer-body .advice-composer { margin-inline: -1rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: white; box-shadow: none; padding: .7rem .85rem .55rem; gap: .45rem; }
-.drawer-body .advice-composer:focus-within { box-shadow: none; border-color: var(--line); }
-.drawer-body .advice-composer textarea { min-height: 44px; background: #f5f7fb; border: 1px solid #dde3ee; border-radius: .7rem; padding: .62rem .8rem; }
-.drawer-body .advice-composer textarea:focus { background: white; border-color: var(--green); box-shadow: 0 0 0 3px #3459e626; }
-.drawer-body .advice-composer .button { min-height: 44px; padding-inline: 1rem; border-radius: .7rem; }
-.drawer-body .advice-composer .hint { margin: 0 .15rem; font-size: .72rem; line-height: 1.45; }
+.drawer-foot .advice-composer { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: white; box-shadow: none; padding: .7rem .85rem .55rem; gap: .45rem; }
+.drawer-foot .advice-composer:focus-within { box-shadow: none; border-color: var(--line); }
+.drawer-foot .advice-composer textarea { min-height: 44px; background: #f5f7fb; border: 1px solid #dde3ee; border-radius: .7rem; padding: .62rem .8rem; }
+.drawer-foot .advice-composer textarea:focus { background: white; border-color: var(--green); box-shadow: 0 0 0 3px #3459e626; }
+.drawer-foot .advice-composer .button { min-height: 44px; padding-inline: 1rem; border-radius: .7rem; }
+.drawer-foot .advice-composer .hint { margin: 0 .15rem; font-size: .72rem; line-height: 1.45; }
 
 /* 휴대폰: 아래에서 올라오는 시트. 위쪽만 둥글고, 뒤 화면은 어둡게 덮어 누르면 닫힌다.
    위 손잡이를 아래로 끌어내려도 닫힌다(js/app.js). 미미는 시트 위 모서리에 선다. */
@@ -905,6 +907,24 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
   .assistant-drawer.expanded { left: 0; right: 0; top: auto; bottom: 0; height: calc(100vh - 72px); height: calc(100dvh - 72px); }
 }
 @keyframes sheet-in { from { transform: translateY(40%); opacity: .4; } }
+
+/* ===== 휴대폰 키보드·튕김 보정 (js/viewport.js) =====
+   iPhone Safari는 키보드가 올라와도 화면 고정 요소의 기준 칸을 줄이지 않고 화면을 밀어 올린다. 그래서 의견 창이 위아래로 잘리고
+   창 아래로 뒤 화면이 어둡게 덮이지 않은 채 비쳤다. 키보드가 올라온 동안(html.keyboard-open)은 실제로 보이는 칸(--vv-top, --vv-height)에 맞춘다. */
+html:has(dialog[open]) { overflow: hidden; } /* 뜬 창이 열린 동안 뒤 화면 스크롤 잠금 */
+dialog.feedback-dialog { overscroll-behavior: contain; max-height: calc(100dvh - 1.5rem); }
+/* 뒤를 어둡게 덮는 층을 창 둘레 그림자로 그린다. 화면 고정 층이 보이는 칸과 어긋나도(iPhone 키보드) 창 둘레는 늘 덮인다.
+   바깥을 누르면 닫히는 동작은 ::backdrop(투명)이 그대로 받는다. */
+dialog.feedback-dialog { box-shadow: 0 20px 60px #1b2a4a40, 0 0 0 100vmax #1b2a4a59; }
+dialog.feedback-dialog::backdrop { background: transparent; }
+html.keyboard-open dialog.feedback-dialog { top: calc(var(--vv-top, 0px) + .5rem); bottom: auto; margin: 0 auto; max-height: calc(var(--vv-height, 100dvh) - 1rem); }
+@media (max-width: 600px) {
+  html:has(body.drawer-open) { overflow: hidden; }
+  .drawer-body { overscroll-behavior: none; } /* 대화 끝에서 더 끌어도 튕기지 않게 */
+  /* 키보드가 올라오면 시트를 보이는 칸 전체로: 머리 줄·대화·입력칸이 키보드 바로 위까지 다 보인다. 미미는 잠시 숨긴다. */
+  html.keyboard-open .assistant-drawer, html.keyboard-open .assistant-drawer.expanded { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100dvh); border-radius: 0; animation: none; }
+  html.keyboard-open .mimi.perched { visibility: hidden; }
+}
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .assistant-drawer, .drawer-backdrop { animation: none; } }
 
