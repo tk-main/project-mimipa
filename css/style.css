@@ -137,7 +137,7 @@ tr > th:first-child { min-width: 130px; width: 150px; max-width: 150px; position
 .site-footer strong { font-size: 1.1rem; }
 .site-footer p { font-size: .875rem; color: var(--muted); }
 .footer-notice { flex: 1; min-width: min(100%, 280px); max-width: 720px; }
-.footer-notice a { display: inline-block; margin-top: .5rem; font-size: .875rem; }
+.footer-notice a, .footer-source { display: inline-block; margin-top: .5rem; font-size: .875rem; }
 .toast:not(:empty) { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 2rem); padding: .9rem 1.25rem; border-radius: .7rem; color: white; background: #1b2a4a; box-shadow: 0 5px 25px #1b2a4a30; font-size: .9rem; pointer-events: none; }
 .storage-warning { background: #fff3d8; color: #775014; padding: .8rem 1.25rem; font-size: .875rem; }
 .loading { padding: 4rem 0; text-align: center; }
