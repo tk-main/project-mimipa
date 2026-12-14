@@ -1,6 +1,6 @@
-import { BRANCHES, FALLBACK, createCatalog, createProfileQueries, filterCandidates, recruitmentGroups, searchNames, enterSuggestion, selectionKey, blendSimilarity, normalizeCompare, toggleCompare, COMPARE_LIMIT } from './logic.js';
+import { ALL_BRANCHES, BRANCH_CHOICES, branchesOf, branchPhrase, FALLBACK, createCatalog, createProfileQueries, filterCandidates, recruitmentGroups, branchGroups, searchNames, enterSuggestion, selectionKey, blendSimilarity, normalizeCompare, toggleCompare, COMPARE_LIMIT } from './logic.js';
 import { createDataStore } from './data.js';
-import { PROFILES_KEY, LEGACY_PROFILE_KEY, PROFILE_LIMIT, PROFILE_NAME_MAX, DEFAULT_PROFILE_NAME, emptyStore, readStore, activeProfile, legacyValue, addProfile, switchProfile, renameProfile, removeProfile, updateActive } from './profiles.js';
+import { PROFILES_KEY, LEGACY_PROFILE_KEY, PROFILE_LIMIT, PROFILE_NAME_MAX, DEFAULT_PROFILE_NAME, DEFAULT_BRANCH, emptyStore, readStore, activeProfile, legacyValue, addProfile, switchProfile, renameProfile, removeProfile, updateActive } from './profiles.js';
 import { STATUS_SOURCE, STATUS_PAGE, COUNT_FIELDS, getStatusPhase, formatStatusDate, formatStatusMonth } from './status.js';
 import { createSimilarityClient } from './ai.js';
 import { adviceCatalog, findBranches, mentionedNames } from './advice.js';
@@ -15,7 +15,7 @@ const main = document.querySelector('#main');
 const store = createDataStore();
 const aiClient = createSimilarityClient();
 const storageKey = 'mimipa.compare.v2';
-const emptyConditions = () => ({ branch: '육군', selected: [], recruitment: '', joinedOnly: false, type: '전공', workText: '', aiEnabled: false });
+const emptyConditions = () => ({ branch: DEFAULT_BRANCH, selected: [], recruitment: '', joinedOnly: false, listBranch: '', type: '전공', workText: '', aiEnabled: false });
 let conditions = emptyConditions();
 let profileSavedAt = '';
 // 프로필(이름 + 관심 군 + 담은 전공·자격·면허)만 이 브라우저에 저장한다. 자유 입력 문장은 저장하지 않는다.
@@ -36,7 +36,7 @@ function applyActive() {
 function loadProfiles() {
   let text = null, legacy = null;
   try { text = localStorage.getItem(PROFILES_KEY); legacy = localStorage.getItem(LEGACY_PROFILE_KEY); } catch { /* 저장소를 못 쓰면 빈 프로필로 시작 */ }
-  return readStore(text, legacy, BRANCHES);
+  return readStore(text, legacy, BRANCH_CHOICES);
 }
 function readProfile() { profiles = loadProfiles(); applyActive(); }
 function persistProfiles() {
@@ -57,7 +57,7 @@ function saveProfile() {
 function activeChanged() {
   const branch = conditions.branch;
   applyActive();
-  if (conditions.branch !== branch) { conditions.recruitment = ''; conditions.joinedOnly = false; }
+  if (conditions.branch !== branch) resetListFilters();
   changedConditions(); updateProfileCount(); mascot?.setBranch(conditions.branch);
 }
 function switchToProfile(id) {
@@ -77,10 +77,23 @@ function syncProfile() {
   render(false);
 }
 function clearProfile() {
-  profiles = updateActive(profiles, { branch: '육군', selected: [] }, '');
+  profiles = updateActive(profiles, { branch: DEFAULT_BRANCH, selected: [] }, '');
   profileSavedAt = '';
-  persistProfiles(); updateProfileCount(); mascot?.setBranch('육군');
+  persistProfiles(); updateProfileCount(); mascot?.setBranch(DEFAULT_BRANCH);
 }
+// 군이 바뀌면 그 군에만 있던 목록 필터(모집구분·조건 정보·전체일 때의 군 칩)를 처음으로 돌린다.
+function resetListFilters() { conditions.recruitment = ''; conditions.joinedOnly = false; conditions.listBranch = ''; }
+const isAll = () => conditions.branch === ALL_BRANCHES;
+// '육군 군사특기 전체 보기' / 전체일 때 '모든 군의 군사특기 보기'
+const browseLabel = () => isAll() ? '육·해·공·해병 군사특기 모두 보기' : `${conditions.branch} 군사특기 전체 보기`;
+// 관심 군 '전체'면 네 군 이름 목록을 합친다(같은 공식 이름은 한 번만). 담기는 값은 여전히 공식 이름 그대로다.
+async function namesAcross(branch, type) {
+  const lists = await Promise.all(branchesOf(branch).map(b => store.names(manifest, b, type)));
+  return lists.length === 1 ? lists[0] : [...new Set(lists.flat())];
+}
+const NAME_TYPE_ORDER = ['전공', '자격', '면허'];
+const nameTypes = branch => [...new Set(branchesOf(branch).flatMap(b => Object.keys(manifest.branches[b]?.nameFiles ?? {})))]
+  .sort((a, b) => (NAME_TYPE_ORDER.indexOf(a) + 9) % 9 - (NAME_TYPE_ORDER.indexOf(b) + 9) % 9);
 function updateProfileCount() { const node = document.querySelector('#profile-count'); if (node) { node.textContent = conditions.selected.length; node.hidden = !conditions.selected.length; } }
 export const currentProfile = () => ({ name: activeName(), branch: conditions.branch, selected: [...conditions.selected] });
 let d1, manifest, report, positions = [], compared = [], namesState, profileQueries, ai, advice;
@@ -128,7 +141,7 @@ function ensureNames() {
   const key = JSON.stringify([conditions.branch, conditions.type]);
   if (namesState?.key === key) return;
   const job = namesState = { key, status: 'loading', names: [] };
-  store.names(manifest, conditions.branch, conditions.type).then(names => {
+  namesAcross(conditions.branch, conditions.type).then(names => {
     if (namesState !== job) return;
     job.names = names; job.status = 'ready';
     if (isProfile()) render(false);
@@ -146,8 +159,8 @@ function querySettled(branch, query) {
   setTimeout(() => {
     if (location.hash !== '#/candidates' || queryKey() !== key) return;
     if (n) mascot?.react(document.querySelector('.heading-count'), conditions.selected.length
-      ? `${branch}에서 ${n}개 찾았어요! 조건 정보가 있는 후보가 먼저 나와요.`
-      : `${branch} 군사특기 ${n}개예요. 프로필을 담으면 나와 연결된 것만 볼 수 있어요.`);
+      ? `${branchPhrase(branch)}에서 ${n}개 찾았어요! 조건 정보가 있는 후보가 먼저 나와요.`
+      : `${branch === ALL_BRANCHES ? '육·해·공·해병' : branch} 군사특기 ${n}개예요. 프로필을 담으면 나와 연결된 것만 볼 수 있어요.`);
     else mascot?.react(document.querySelector('.empty'), '이 조건으로는 연결된 군사특기를 못 찾았어요. 다른 군이나 프로필 항목을 바꿔 볼까요?');
   }, 300);
 }
@@ -193,13 +206,12 @@ function profileCart() {
     ${groups.length ? groups.map(([type, items]) => `<section class="cart-group"><h3>${escape(type)}</h3><ul>${items.map(([s, i]) => `<li><span>${escape(s.name)}</span><button type="button" class="cart-remove" data-remove-name="${i}" aria-label="${escape(s.name)} 빼기">×</button></li>`).join('')}</ul></section>`).join('')
       : '<div class="cart-empty"><span aria-hidden="true">＋</span><p>전공·자격증·면허를 검색해 <strong>담아</strong> 보세요. 여러 개 담을수록 더 많은 군사특기를 찾을 수 있어요.</p></div>'}
     <p class="cart-saved" role="status">${saved}</p>
-    <button class="button primary large cart-submit" type="submit" form="profile-form">${conditions.selected.length ? `이 프로필로 군사특기 찾기` : `${escape(conditions.branch)} 군사특기 전체 보기`}</button>
+    <button class="button primary large cart-submit" type="submit" form="profile-form">${conditions.selected.length ? `이 프로필로 군사특기 찾기` : escape(browseLabel())}</button>
     ${conditions.selected.length ? '<div class="cart-links"><a href="#/advice" data-profile-advice>AI 맞춤 조언 받기 →</a><button type="reset" form="profile-form" class="text-link">프로필 비우기</button></div>' : ''}`;
 }
 function nameSearch() {
   const nameReady = namesState?.status === 'ready';
-  const order = ['전공', '자격', '면허'];
-  const types = Object.keys(manifest.branches[conditions.branch].nameFiles).sort((a, b) => (order.indexOf(a) + 9) % 9 - (order.indexOf(b) + 9) % 9);
+  const types = nameTypes(conditions.branch);
   const typeWord = { 전공: '전공', 자격: '자격증', 면허: '면허' }[conditions.type] || '이름';
   return `${segmented('type', types, conditions.type, '이름 종류')}
       <div class="search-field">
@@ -231,7 +243,7 @@ function renderProfile() {
     <form id="profile-form" class="search-card">
       <h2 class="card-title"><span class="step-no">+</span> 담을 항목 찾기</h2>
       ${nameSearch()}
-      <p class="hint profile-branch-note">검색 목록은 <strong>${escape(conditions.branch)}</strong> 자료 기준이에요. 관심 군은 군사특기 찾기 화면에서 바꿀 수 있어요.</p>
+      <p class="hint profile-branch-note">검색 목록은 <strong>${isAll() ? '육·해·공·해병 전체' : escape(conditions.branch)}</strong> 자료 기준이에요. 관심 군은 군사특기 찾기 화면에서 바꿀 수 있어요.</p>
     </form>
     <aside class="profile-cart" aria-label="내 프로필">${profileCart()}</aside>
     </div>`;
@@ -242,12 +254,14 @@ function profilePicker() {
   return `<div class="profile-picker"><label for="profile-select">쓸 프로필</label><select id="profile-select" name="profileSelect">${profiles.profiles.map(p => `<option value="${escape(p.id)}" ${p.id === profiles.active ? 'selected' : ''}>${escape(p.name)} (${p.selected.length}개)</option>`).join('')}</select></div>`;
 }
 function renderHome() {
-  const recruitments = [...new Set(d1.specialties.filter(s => s.군 === conditions.branch).map(s => s.모집구분))].sort();
+  const scope = branchesOf(conditions.branch);
+  const recruitments = [...new Set(d1.specialties.filter(s => scope.includes(s.군)).map(s => s.모집구분))].sort();
   const items = conditions.selected;
   return `<section class="page-heading compact centered"><span class="eyebrow">군사특기 찾기</span><h1>내 프로필과 연결된 군사특기 찾기</h1><p>관심 군을 고르면 내 프로필의 전공·자격증·면허와 연결된 군사특기를 찾아 드려요.</p></section>
     <form id="conditions-form" class="search-card">
       <h2 class="card-title"><span class="step-no">1</span> 관심 군</h2>
-      ${segmented('branch', BRANCHES, conditions.branch, '관심 군')}
+      ${segmented('branch', BRANCH_CHOICES, conditions.branch, '관심 군')}
+      <p class="hint branch-note">${isAll() ? '육군·해군·공군·해병 군사특기를 한꺼번에 찾아요. 결과에서 군별로 나눠 볼 수 있어요.' : `${escape(conditions.branch)} 군사특기만 찾아요. 네 군을 한꺼번에 보려면 ‘전체’를 고르세요.`}</p>
       <h2 class="card-title"><span class="step-no">2</span> 내 프로필</h2>
       ${profilePicker()}
       ${items.length ? `<div class="profile-summary"><ul>${items.slice(0, 8).map(s => `<li>${escape(s.name)} <small>${escape(s.type)}</small></li>`).join('')}${items.length > 8 ? `<li class="more">외 ${items.length - 8}개</li>` : ''}</ul><a class="button secondary" href="#/profile">프로필 수정</a></div>`
@@ -256,7 +270,7 @@ function renderHome() {
         <label class="field-title" for="recruitment">모집구분</label><select id="recruitment" name="recruitment"><option value="">전체</option>${recruitments.map(r => `<option ${r === conditions.recruitment ? 'selected' : ''}>${escape(r)}</option>`).join('')}</select><p class="hint">구분을 고르면 모집 조건 정보가 있는 해당 구분의 후보만 보여 드려요.</p>
 
       </details>
-      <div class="search-actions"><button class="button primary large" type="submit">${items.length ? `${escape(conditions.branch)}에서 내 프로필로 군사특기 찾기` : `${escape(conditions.branch)} 군사특기 전체 보기`}</button></div>
+      <div class="search-actions"><button class="button primary large" type="submit">${items.length ? `${escape(branchPhrase(conditions.branch))}에서 내 프로필로 군사특기 찾기` : escape(browseLabel())}</button></div>
     </form>
     ${caution()}`;
 }
@@ -266,7 +280,7 @@ function compareAside() {
 }
 function candidateCard({ position: p, links, aiLabel }) {
   return `<article class="candidate panel ${p.specialty ? '' : 'unjoined-card'}">
-    <div class="card-top"><span class="${p.specialty ? 'tag' : 'meta'}">${p.specialty ? escape(p.모집구분 || FALLBACK.unknown) : '최근 모집 자료에 없음'}</span></div>
+    <div class="card-top">${isAll() ? `<span class="branch-tag" data-branch-tag="${escape(p.군)}">${escape(p.군)}</span>` : ''}<span class="${p.specialty ? 'tag' : 'meta'}">${p.specialty ? escape(p.모집구분 || FALLBACK.unknown) : '최근 모집 자료에 없음'}</span></div>
     <h2>${escape(p.특기명)}</h2>
     <div class="match-reasons">${evidenceSummary(links, !conditions.selected.length)}</div>
     ${p.specialty ? `<h3>자료 내 최신 접수기간</h3>${schedule(p, d1.meta, '접수', true, false)}${conditionBadges(p)}`
@@ -281,15 +295,18 @@ function renderCandidates() {
   const results = ai?.status === 'ready' && ai.key === aiKey() ? blendSimilarity(queryState.results, ai.scores) : queryState.results;
   const visible = filterCandidates(results, conditions);
   const header = `<section class="page-heading compact"><h1>군사특기 후보 <span class="heading-count">${queryState.status === 'ready' ? `${visible.length}개` : ''}</span></h1><p>${conditions.selected.length ? '고른 전공·자격 중 하나 이상과 연결된 군사특기예요.' : '선택한 군의 군사특기 전체예요. 전공·자격을 고르면 관련 후보만 볼 수 있어요.'}</p></section>
-    <section class="condition-bar" aria-label="현재 조건"><dl>${showProfileName() ? `<div><dt>프로필</dt><dd class="condition-profile">${escape(activeName())}</dd></div>` : ''}<div><dt>군</dt><dd>${escape(conditions.branch)}</dd></div><div><dt>전공·자격·면허</dt><dd>${conditions.selected.length ? conditions.selected.map(s => escape(s.name)).join(', ') : '선택 안 함'}</dd></div><div><dt>모집구분</dt><dd>${escape(conditions.recruitment || '전체')}</dd></div></dl><a class="button primary" href="#/search">조건 수정하기</a></section>`;
+    <section class="condition-bar" aria-label="현재 조건"><dl>${showProfileName() ? `<div><dt>프로필</dt><dd class="condition-profile">${escape(activeName())}</dd></div>` : ''}<div><dt>군</dt><dd>${isAll() ? '전체 <small>육·해·공·해병</small>' : escape(conditions.branch)}</dd></div><div><dt>전공·자격·면허</dt><dd>${conditions.selected.length ? conditions.selected.map(s => escape(s.name)).join(', ') : '선택 안 함'}</dd></div><div><dt>모집구분</dt><dd>${escape(conditions.recruitment || '전체')}</dd></div></dl><a class="button primary" href="#/search">조건 수정하기</a></section>`;
   if (queryState.status === 'loading') return header + '<p class="loading" role="status">선택한 이름의 연결 자료를 불러오고 있습니다.</p>';
   if (queryState.status === 'failed') return header + `<section class="empty panel" role="alert"><h2>연결 자료를 불러오지 못했습니다</h2><p>다시 시도해 주세요. 조회 실패로 지원 가능 여부를 판단할 수 없습니다.</p><button class="button primary" data-query-retry>다시 불러오기</button></section>`;
   if (!results.length) return header + `<section class="empty panel"><h2>확인된 연결 결과가 없습니다</h2><p>${FALLBACK.empty}</p>${official(URLS.search, '병무청 지원가능분야 검색')}<a class="button primary" href="#/search">조건 수정</a></section>`;
-  const groups = recruitmentGroups(results, conditions.joinedOnly);
+  const groups = recruitmentGroups(results, conditions.joinedOnly, conditions.listBranch);
   // Keep a selected chip available even when this search has zero candidates in that group.
   if (conditions.recruitment && !groups.some(([name]) => name === conditions.recruitment)) groups.push([conditions.recruitment, 0]);
-  const allCount = filterCandidates(results, { joinedOnly: conditions.joinedOnly }).length;
-  const filters = `<section class="list-filters panel" aria-label="후보 목록 필터"><fieldset><legend>모집구분</legend><div class="filter-chips">${[['', allCount], ...groups].map(([name, count]) => `<button type="button" class="chip filter-chip" data-recruitment="${escape(name)}" aria-pressed="${conditions.recruitment === name}">${escape(name || '전체')} <span>${count}개</span></button>`).join('')}</div></fieldset>
+  const allCount = filterCandidates(results, { joinedOnly: conditions.joinedOnly, listBranch: conditions.listBranch }).length;
+  // 관심 군이 '전체'면 결과를 한 군으로 좁혀 볼 수 있는 칩을 먼저 보여 준다(프로필의 관심 군은 그대로 '전체').
+  const byBranch = isAll() ? branchGroups(results, conditions) : [];
+  const branchFilter = isAll() ? `<fieldset><legend>군</legend><div class="filter-chips">${[['', byBranch.reduce((n, [, c]) => n + c, 0)], ...byBranch].map(([name, count]) => `<button type="button" class="chip filter-chip" data-list-branch="${escape(name)}" aria-pressed="${conditions.listBranch === name}">${escape(name || '모든 군')} <span>${count}개</span></button>`).join('')}</div></fieldset>` : '';
+  const filters = `<section class="list-filters panel" aria-label="후보 목록 필터">${branchFilter}<fieldset><legend>모집구분</legend><div class="filter-chips">${[['', allCount], ...groups].map(([name, count]) => `<button type="button" class="chip filter-chip" data-recruitment="${escape(name)}" aria-pressed="${conditions.recruitment === name}">${escape(name || '전체')} <span>${count}개</span></button>`).join('')}</div></fieldset>
     <label class="choice joined-toggle"><input id="joined-only" type="checkbox" name="joinedOnly" ${conditions.joinedOnly ? 'checked' : ''}>조건 정보 있는 후보만</label>
     <p id="result-count" class="hint" role="status" aria-live="polite">전체 ${results.length}개 중 ${visible.length}개 · 모집 조건 정보와 연결된 후보 ${visible.filter(r => r.position.specialty).length}개</p>
     <p class="sort-note">모집 조건 정보가 있는 후보 → 직접 관련 → 간접 관련 → 연결 이름이 많은 순서입니다. 지원 우선순위나 공식 배점이 아닙니다.</p></section>`;
@@ -400,7 +417,7 @@ function render(focus = true) {
   const compareIndex = [...main.querySelectorAll('[data-compare]')].indexOf(previous);
   const focusSelector = previous?.id ? `#${CSS.escape(previous.id)}` : previous?.tagName === 'H1' ? 'h1' :
     previous?.matches('.unjoined-group > summary') ? '.unjoined-group > summary' :
-    ['data-recruitment', 'data-compare', 'data-ai-stop', 'data-ai-retry'].filter(attr => previous?.hasAttribute(attr))
+    ['data-recruitment', 'data-list-branch', 'data-compare', 'data-ai-stop', 'data-ai-retry'].filter(attr => previous?.hasAttribute(attr))
       .map(attr => `[${attr}="${CSS.escape(previous.getAttribute(attr))}"]`).join('');
   let active = 'candidates';
   document.body.classList.toggle('on-landing', isHome());
@@ -493,8 +510,8 @@ main.addEventListener('keydown', event => {
 });
 main.addEventListener('change', event => {
   const { name, value, checked } = event.target;
-  if (name === 'branch' && BRANCHES.includes(value)) {
-    conditions.branch = value; conditions.recruitment = ''; conditions.joinedOnly = false; changedConditions(); saveProfile(); render(false);
+  if (name === 'branch' && BRANCH_CHOICES.includes(value)) {
+    conditions.branch = value; resetListFilters(); changedConditions(); saveProfile(); render(false);
     mascot?.react(document.querySelector('input[name=branch]:checked')?.closest('label'), mascot.branchLine(value));
   } else if (name === 'type') { conditions.type = value; render(false); }
   else if (name === 'recruitment') { conditions.recruitment = value; }
@@ -536,7 +553,7 @@ main.addEventListener('click', event => {
   if (switchButton) { switchToProfile(switchButton.dataset.profileSwitch); document.querySelector(`[data-profile-switch="${CSS.escape(profiles.active)}"]`)?.focus({ preventScroll: true }); return; }
   if (event.target.closest('[data-profile-add]')) {
     const before = profiles;
-    profiles = addProfile(profiles, { branch: conditions.branch });
+    profiles = addProfile(profiles); // 새 프로필은 관심 군 '전체'로 시작한다.
     if (profiles === before) { announce(`프로필은 ${PROFILE_LIMIT}개까지 저장할 수 있어요.`); return; }
     // 새 프로필은 빈 상태로 시작하고, 바로 이름을 쓸 수 있게 이름 칸을 연다.
     renamingProfile = true;
@@ -567,10 +584,17 @@ main.addEventListener('click', event => {
     target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: 'start' });
     return;
   }
+  const branchChip = event.target.closest('[data-list-branch]');
+  if (branchChip) {
+    conditions.listBranch = branchChip.dataset.listBranch;
+    render(false);
+    announce(document.querySelector('#result-count').textContent);
+    return;
+  }
   const recruitmentChip = event.target.closest('[data-recruitment]');
   if (recruitmentChip || event.target.closest('[data-clear-filters]')) {
     conditions.recruitment = recruitmentChip?.dataset.recruitment ?? '';
-    if (!recruitmentChip) conditions.joinedOnly = false;
+    if (!recruitmentChip) { conditions.joinedOnly = false; conditions.listBranch = ''; }
     render(false);
     if (!recruitmentChip) document.querySelector('[data-recruitment]')?.focus();
     announce(document.querySelector('#result-count').textContent);
@@ -788,14 +812,14 @@ function routeTip() {
 const allNames = new Map();
 async function namesFor(branch) {
   if (!allNames.has(branch)) {
-    const types = Object.keys(manifest.branches[branch]?.nameFiles ?? {});
-    allNames.set(branch, Promise.all(types.map(async type => (await store.names(manifest, branch, type)).map(name => ({ type, name })))).then(r => r.flat()));
+    allNames.set(branch, Promise.all(nameTypes(branch).map(async type => (await namesAcross(branch, type)).map(name => ({ type, name })))).then(r => r.flat()));
   }
   return allNames.get(branch);
 }
 async function suggestFromQuestion(question) {
   const offers = [];
-  const branches = findBranches(question).filter(b => b !== conditions.branch);
+  // 관심 군이 '전체'면 이미 네 군을 다 보고 있으니 군을 바꾸자고 묻지 않는다(이름은 네 군 목록에서 찾는다).
+  const branches = isAll() ? [] : findBranches(question).filter(b => b !== conditions.branch);
   if (branches.length === 1) offers.push({ kind: 'branch', value: branches[0], text: `관심 군을 <strong>${escape(branches[0])}</strong>으로 바꿀까요?` });
   try {
     const names = await namesFor(branches.length === 1 ? branches[0] : conditions.branch);
@@ -823,7 +847,7 @@ drawer.addEventListener('click', event => {
   const item = box.querySelector(`[data-offer="${i}"]`);
   if (accept && offer) {
     // 군사특기 찾기 화면에서 군을 바꿀 때와 똑같이 군별 세부 필터를 초기화한다.
-    if (offer.kind === 'branch') { conditions.branch = offer.value; conditions.recruitment = ''; conditions.joinedOnly = false; }
+    if (offer.kind === 'branch') { conditions.branch = offer.value; resetListFilters(); }
     else if (!conditions.selected.some(s => selectionKey(s) === selectionKey(offer.value))) conditions.selected.push({ ...offer.value });
     changedConditions(); saveProfile();
     render(false);

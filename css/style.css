@@ -712,6 +712,7 @@ body.drawer-expanded { overflow: hidden; }
 
 /* 군별 아바타 (답변 옆). 예전엔 선택자가 "body body ..."로 두 번 겹쳐 적혀 늘 육군 모습만 보였다. */
 body .advice-avatar { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='20' width='42' height='36' rx='16' fill='%233459e6'/%3E%3Cellipse cx='25' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Cellipse cx='39' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Ccircle cx='20' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Ccircle cx='44' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Cpath d='M28 46q4 3.5 8 0' fill='none' stroke='%2313203a' stroke-width='2' stroke-linecap='round'/%3E%3Cg%3E%3Cpath fill='%234b6b3c' d='M13 26c1-10 9-16 19-16s18 6 19 16z'/%3E%3Cpath fill='%233c5830' d='M17 21h4v3h-4zM34 12.5h5v3h-5zM40 19h4v3h-4zM26 22h4v2.5h-4z'/%3E%3Cpath fill='%236e7a4c' d='M23.5 13h3.5v3h-3.5zM36 21h3v3h-3zM44.5 22.5h3v2.5h-3z'/%3E%3Cpath fill='%233a5530' d='M30 25h26a3 3 0 0 1 0 6H30z'/%3E%3Crect fill='%231d2118' x='28' y='16.8' width='8' height='2.4' rx='.6'/%3E%3C/g%3E%3C/svg%3E"); }
+body[data-branch="base"] .advice-avatar { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='20' width='42' height='36' rx='16' fill='%233459e6'/%3E%3Cellipse cx='25' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Cellipse cx='39' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Ccircle cx='20' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Ccircle cx='44' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Cpath d='M28 46q4 3.5 8 0' fill='none' stroke='%2313203a' stroke-width='2' stroke-linecap='round'/%3E%3Cg%3E%3Cpath fill='%231b2a4a' d='M13 26c1-10 9-16 19-16s18 6 19 16z'/%3E%3Cpath fill='%231b2a4a' d='M30 25h26a3 3 0 0 1 0 6H30z'/%3E%3Ccircle fill='%23f2c14e' cx='25' cy='18' r='2.6'/%3E%3C/g%3E%3C/svg%3E"); }
 body[data-branch="navy"] .advice-avatar { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='20' width='42' height='36' rx='16' fill='%233459e6'/%3E%3Cellipse cx='25' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Cellipse cx='39' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Ccircle cx='20' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Ccircle cx='44' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Cpath d='M28 46q4 3.5 8 0' fill='none' stroke='%2313203a' stroke-width='2' stroke-linecap='round'/%3E%3Cg%3E%3Cpath fill='%23ffffff' stroke='%23c9d3e6' stroke-width='1' d='M15 24c0-11 7-16 17-16s17 5 17 16z'/%3E%3Crect fill='%231b2a4a' x='12' y='21' width='40' height='5.5' rx='2.75'/%3E%3Ccircle fill='%23f2c14e' cx='32' cy='15' r='2.4'/%3E%3Cpath fill='%231b2a4a' d='M22 50l10 6.5 10-6.5-3.5-1.6-6.5 3.6-6.5-3.6z'/%3E%3C/g%3E%3C/svg%3E"); }
 body[data-branch="air"] .advice-avatar { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='20' width='42' height='36' rx='16' fill='%233459e6'/%3E%3Cellipse cx='25' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Cellipse cx='39' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Ccircle cx='20' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Ccircle cx='44' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Cpath d='M28 46q4 3.5 8 0' fill='none' stroke='%2313203a' stroke-width='2' stroke-linecap='round'/%3E%3Cg%3E%3Cpath fill='%235b9bd5' d='M14 25l7-12h24l6 12z'/%3E%3Cpath fill='none' stroke='%2300000033' stroke-width='1.2' d='M21 13l6 12'/%3E%3Cpath fill='%23f2c14e' d='M26 19c2-2 4-2 6 0 2-2 4-2 6 0-2 1-4 1-6 0-2 1-4 1-6 0z'/%3E%3C/g%3E%3C/svg%3E"); }
 body[data-branch="marine"] .advice-avatar { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='20' width='42' height='36' rx='16' fill='%233459e6'/%3E%3Cellipse cx='25' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Cellipse cx='39' cy='38' rx='3' ry='3.6' fill='%2313203a'/%3E%3Ccircle cx='20' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Ccircle cx='44' cy='45' r='2.6' fill='%23ff9fb2' opacity='.7'/%3E%3Cpath d='M28 46q4 3.5 8 0' fill='none' stroke='%2313203a' stroke-width='2' stroke-linecap='round'/%3E%3Cg%3E%3Cpath fill='%236b7a45' d='M15 27l1.5-14 3-3.5h25l3 3.5 1.5 14z'/%3E%3Cpath fill='%2356633a' d='M18 15h4v3h-4zM38 11h5v3h-5zM41 19.5h4v3h-4zM20.5 21h3.5v3h-3.5z'/%3E%3Cpath fill='%238c8a5c' d='M24 10h3v2.5h-3zM43 14.5h3v3h-3zM36 22h3v2.5h-3z'/%3E%3Cpath fill='none' stroke='%2300000040' stroke-width='1.1' d='M16.5 13h31'/%3E%3Cpath fill='%234f5a33' d='M14.6 25h34.8a2.6 2.6 0 0 1 0 5.2H14.6a2.6 2.6 0 0 1 0-5.2z'/%3E%3Cg fill='none' stroke='%23f2c14e' stroke-width='1.3' stroke-linecap='round'%3E%3Ccircle cx='32' cy='14.4' r='1.2'/%3E%3Cpath d='M32 15.6v6.4M29.6 17.4h4.8M28.6 19.4q.2 2.8 3.4 2.8t3.4-2.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
@@ -719,8 +720,8 @@ body[data-branch="marine"] .advice-avatar { background-image: url("data:image/sv
 
 /* 군별 미미 모자 */
 .mimi [data-hat] { display: none; }
-.mimi[data-branch="army"] [data-hat="army"], .mimi[data-branch="navy"] [data-hat="navy"], .mimi[data-branch="air"] [data-hat="air"], .mimi[data-branch="marine"] [data-hat="marine"] { display: inline; }
-.hat-army { fill: #4b6b3c; } .hat-army-brim { fill: #3a5530; } .badge-gold { fill: #f2c14e; }
+.mimi[data-branch="base"] [data-hat="base"], .mimi[data-branch="army"] [data-hat="army"], .mimi[data-branch="navy"] [data-hat="navy"], .mimi[data-branch="air"] [data-hat="air"], .mimi[data-branch="marine"] [data-hat="marine"] { display: inline; }
+.hat-base { fill: #1b2a4a; } .hat-army { fill: #4b6b3c; } .hat-army-brim { fill: #3a5530; } .badge-gold { fill: #f2c14e; }
 .hat-camo-a { fill: #3c5830; } .hat-camo-b { fill: #6e7a4c; } .hat-rank { fill: #1d2118; }
 .hat-navy { fill: #fff; stroke: #c9d3e6; stroke-width: 1; } .hat-navy-band { fill: #1b2a4a; } .scarf-navy { fill: #1b2a4a; }
 .hat-air { fill: #5b9bd5; } .hat-air-fold { fill: none; stroke: #00000033; stroke-width: 1.2; } .badge-wing { fill: #f2c14e; }
@@ -783,7 +784,7 @@ body.on-landing .page-band { height: 100vh; opacity: .6; }
 .landing-mimi .mimi-mouth-talk { opacity: 0; animation: mimi-flap-open .26s 7 .6s; }
 @media (prefers-reduced-motion: reduce) { .landing-mimi .mimi-mouth, .landing-mimi .mimi-mouth-talk { animation: none; } }
 .landing-mimi [data-hat] { display: none; }
-body:not([data-branch]) .landing-mimi [data-hat="army"], body[data-branch="army"] .landing-mimi [data-hat="army"], body[data-branch="navy"] .landing-mimi [data-hat="navy"], body[data-branch="air"] .landing-mimi [data-hat="air"], body[data-branch="marine"] .landing-mimi [data-hat="marine"] { display: inline; }
+body:not([data-branch]) .landing-mimi [data-hat="base"], body[data-branch="base"] .landing-mimi [data-hat="base"], body[data-branch="army"] .landing-mimi [data-hat="army"], body[data-branch="navy"] .landing-mimi [data-hat="navy"], body[data-branch="air"] .landing-mimi [data-hat="air"], body[data-branch="marine"] .landing-mimi [data-hat="marine"] { display: inline; }
 .landing-hello { display: inline-block; background: white; border: 1px solid #dbe3fb; border-radius: 1rem; padding: .5rem 1rem; box-shadow: var(--shadow); font-size: .95rem; margin-bottom: 1.2rem; position: relative; }
 .landing-hello::before { content: ""; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px; background: white; border-left: 1px solid #dbe3fb; border-top: 1px solid #dbe3fb; transform: translateX(-50%) rotate(45deg); }
 .landing h1 { font-size: clamp(1.9rem, 4.6vw, 3rem); color: var(--navy); margin-bottom: 1rem; }
@@ -1025,7 +1026,7 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 @media (max-width: 480px) { .feedback-actions .button { flex: 1; } .feedback-scale span { font-size: .8rem; } .feedback-item-head label { display: none; } }
 .invite-dialog h2:focus, .feedback-done h2:focus { outline: none; }
 .invite-mimi [data-hat] { display: none; }
-body:not([data-branch]) .invite-mimi [data-hat="army"], body[data-branch="army"] .invite-mimi [data-hat="army"], body[data-branch="navy"] .invite-mimi [data-hat="navy"], body[data-branch="air"] .invite-mimi [data-hat="air"], body[data-branch="marine"] .invite-mimi [data-hat="marine"] { display: inline; }
+body:not([data-branch]) .invite-mimi [data-hat="base"], body[data-branch="base"] .invite-mimi [data-hat="base"], body[data-branch="army"] .invite-mimi [data-hat="army"], body[data-branch="navy"] .invite-mimi [data-hat="navy"], body[data-branch="air"] .invite-mimi [data-hat="air"], body[data-branch="marine"] .invite-mimi [data-hat="marine"] { display: inline; }
 
 /* 미미 대화 기록 리포트: '오류 보고'(받는 곳이 설정됐을 때만 보임) */
 .advice:not(.can-report) .report-mimi { display: none; }
@@ -1042,3 +1043,14 @@ body:not([data-branch]) .invite-mimi [data-hat="army"], body[data-branch="army"]
 .report-confirm-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 @media (max-width: 480px) { .report-confirm-list { grid-template-columns: 1fr; } .report-confirm-list dd { margin-bottom: .3rem; } }
 .report-optional { color: var(--muted); font-weight: 400; }
+
+/* 관심 군 '전체'(2026-12-14): 후보 카드에 어느 군인지 작은 표시. 군 색은 대화창 머리 색과 맞춘 옅은 바탕. */
+.card-top:has(.branch-tag) { justify-content: flex-start; gap: .4rem; }
+.branch-tag { display: inline-block; border-radius: .4rem; padding: .25rem .55rem; font-size: .8rem; font-weight: 700; background: #eef1f6; color: #33415c; }
+.branch-tag[data-branch-tag="육군"] { background: #e9efe4; color: #3a5530; }
+.branch-tag[data-branch-tag="해군"] { background: #e3e9f5; color: #14305e; }
+.branch-tag[data-branch-tag="공군"] { background: #e2eefa; color: #1f4f86; }
+.branch-tag[data-branch-tag="해병"] { background: #f1e9e4; color: #5a3a2c; }
+.card-title + .segmented + .branch-note { margin: -.85rem 0 1.3rem; }
+.list-filters fieldset + fieldset { margin-top: 1rem; }
+.condition-bar dd small { font-weight: 500; color: var(--muted, #5b6680); margin-left: .25rem; }

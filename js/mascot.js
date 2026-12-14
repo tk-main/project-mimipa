@@ -5,6 +5,8 @@ import { escape } from './view.js';
 // 군별로 모자·배지·소품만 조금 달라진다. 몸통과 얼굴은 같은 미미.
 // 무엇을 참고했고 어떤 표식을 피하는지: docs/09_캐릭터디자인참조.md
 export const HATS = {
+  // 기본(관심 군 '전체'): 머리 줄 로고와 같은 남색 모자 + 금색 점. 어느 한 군의 모자가 아닌 미미파 기본 모습.
+  base: `<g data-hat="base"><path class="hat-base" d="M13 26c1-10 9-16 19-16s18 6 19 16z"/><path class="hat-base" d="M30 25h26a3 3 0 0 1 0 6H30z"/><circle class="badge-gold" cx="25" cy="18" r="2.6"/></g>`,
   // 육군: 국군 디지털 무늬 전투모 + 앞쪽 이병 계급장(작대기 하나). 금색 동그라미·별 같은 휘장은 쓰지 않는다.
   army: `<g data-hat="army"><path class="hat-army" d="M13 26c1-10 9-16 19-16s18 6 19 16z"/><path class="hat-camo-a" d="M17 21h4v3h-4zM34 12.5h5v3h-5zM40 19h4v3h-4zM26 22h4v2.5h-4z"/><path class="hat-camo-b" d="M23.5 13h3.5v3h-3.5zM36 21h3v3h-3zM44.5 22.5h3v2.5h-3z"/><path class="hat-army-brim" d="M30 25h26a3 3 0 0 1 0 6H30z"/><rect class="hat-rank" x="28" y="16.8" width="8" height="2.4" rx=".6"/></g>`,
   navy: `<g data-hat="navy"><path class="hat-navy" d="M15 24c0-11 7-16 17-16s17 5 17 16z"/><rect class="hat-navy-band" x="12" y="21" width="40" height="5.5" rx="2.75"/><circle class="badge-gold" cx="32" cy="15" r="2.4"/><path class="scarf-navy" d="M22 50l10 6.5 10-6.5-3.5-1.6-6.5 3.6-6.5-3.6z"/></g>`,
@@ -12,7 +14,7 @@ export const HATS = {
   // 해병: 각진 윗면의 팔각모 + 디지털 무늬 + 금색 닻. 빨간 원 안의 별은 다른 나라 군모로 읽혀 쓰지 않는다(2026-12-14 검토).
   marine: `<g data-hat="marine"><path class="hat-marine" d="M15 27l1.5-14 3-3.5h25l3 3.5 1.5 14z"/><path class="hat-camo-m1" d="M18 15h4v3h-4zM38 11h5v3h-5zM41 19.5h4v3h-4zM20.5 21h3.5v3h-3.5z"/><path class="hat-camo-m2" d="M24 10h3v2.5h-3zM43 14.5h3v3h-3zM36 22h3v2.5h-3z"/><path class="hat-marine-line" d="M16.5 13h31"/><path class="hat-marine-brim" d="M14.6 25h34.8a2.6 2.6 0 0 1 0 5.2H14.6a2.6 2.6 0 0 1 0-5.2z"/><g class="badge-anchor"><circle cx="32" cy="14.4" r="1.2"/><path d="M32 15.6v6.4M29.6 17.4h4.8M28.6 19.4q.2 2.8 3.4 2.8t3.4-2.8"/></g></g>`,
 };
-export const BRANCH_KEY = { 육군: 'army', 해군: 'navy', 공군: 'air', 해병: 'marine' };
+export const BRANCH_KEY = { 전체: 'base', 육군: 'army', 해군: 'navy', 공군: 'air', 해병: 'marine' };
 export const mimiSvg = () => SVG;
 const SVG = `<svg viewBox="0 0 64 64" aria-hidden="true" class="mimi-svg">
   <ellipse class="mimi-shadow" cx="32" cy="60" rx="15" ry="3"/>
@@ -38,7 +40,7 @@ const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 export function createMascot({ onOpen }) {
   const root = document.createElement('div');
   root.className = 'mimi';
-  root.dataset.branch = 'army';
+  root.dataset.branch = 'base';
   root.innerHTML = `<div class="mimi-bubble" role="status" aria-live="polite" hidden><p></p><div class="mimi-actions"></div><button type="button" class="mimi-bubble-close" aria-label="말풍선 닫기">×</button></div>
     <button type="button" class="mimi-button" aria-label="미미 도우미 대화창 열기" aria-expanded="false" aria-controls="assistant-drawer">${SVG}</button>`;
   document.body.append(root);
@@ -477,9 +479,9 @@ export function createMascot({ onOpen }) {
   home(true);
   startWander();
   poke();
-  const LINES = { army: '육군 모드예요! 전투모 착용 완료.', navy: '해군 모드예요! 세일러모를 썼어요.', air: '공군 모드예요! 날개 배지 반짝.', marine: '해병 모드예요! 팔각모 착용!' };
+  const LINES = { base: '전체 모드예요! 육·해·공·해병 군사특기를 모두 같이 볼게요.', army: '육군 모드예요! 전투모 착용 완료.', navy: '해군 모드예요! 세일러모를 썼어요.', air: '공군 모드예요! 날개 배지 반짝.', marine: '해병 모드예요! 팔각모 착용!' };
   function setBranch(branch, announce = false) {
-    const key = BRANCH_KEY[branch] ?? 'army';
+    const key = BRANCH_KEY[branch] ?? 'base';
     document.body.dataset.branch = key;
     if (root.dataset.branch === key) return;
     root.dataset.branch = key;
@@ -488,7 +490,7 @@ export function createMascot({ onOpen }) {
   return {
     setBranch, say, hush, point, tour, home, clearHighlight, react, mood,
     setIdleLine(fn) { idleLine = fn; },
-    branchLine: branch => LINES[BRANCH_KEY[branch] ?? 'army'],
+    branchLine: branch => LINES[BRANCH_KEY[branch] ?? 'base'],
     setOpen, chatter, perch,
     cancelTour,
     get busy() { return busy; },

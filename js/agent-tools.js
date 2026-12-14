@@ -5,7 +5,7 @@ import { BRANCHES, FALLBACK, matchPositions } from './logic.js';
 import { URLS, formatKoreanDate, formatYearMonth } from './view.js';
 import { findBranches, findNamedSlots } from './advice.js';
 import { pages } from './advice-answers.js';
-import { buildProfileInsight, profileLabel } from './insight.js';
+import { buildProfileInsight, profileLabel, branchText } from './insight.js';
 import { STATUS_SOURCE, STATUS_PAGE, formatStatusDate, formatStatusMonth, getStatusPhase, latestStatusRounds } from './status.js';
 
 const norm = text => String(text ?? '').normalize('NFC').toLocaleLowerCase('ko').replace(/[\s·・‧ㆍ\-_()（）\[\]{}.,/]/g, '');
@@ -308,7 +308,7 @@ export function createAgentTools(context, catalog) {
     const insight = await buildProfileInsight(profile, context);
     if (!insight) return { 프로필: '비어 있음' };
     profile.selected.forEach(s => name(s.name));
-    const out = { '관심 군': profile.branch, '담은 항목': profileLabel(profile) };
+    const out = { '관심 군': branchText(profile.branch), '담은 항목': profileLabel(profile) };
     for (const f of insight.facts.slice(1)) {
       if (f.label.startsWith('추천 후보 · ')) continue;
       out[f.label] = value(`내 프로필 · ${f.label}`, f.value, f.source === URLS.d1 ? d1Meta : d2Meta);

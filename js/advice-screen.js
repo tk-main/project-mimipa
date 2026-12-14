@@ -8,7 +8,7 @@ import { escape, link } from './view.js';
 import { buildChart, renderChart } from './advice-charts.js';
 import { requestAnswer, FALLBACK_NOTE } from './llm.js';
 import { RELAY_URL } from './config.js';
-import { buildProfileInsight, profileLabel } from './insight.js';
+import { buildProfileInsight, profileLabel, branchText } from './insight.js';
 import { createAgentTools } from './agent-tools.js';
 import { AGENT_URL, renderAgentAnswer, runAgent } from './agent.js';
 import { createMimiReporter, reportConfirmHtml } from './mimi-report.js';
@@ -285,7 +285,7 @@ export function createAdviceScreen(context, catalog, client, reporter = createMi
     const history = earlier.slice(-3).map(t => ({ question: t.question, answer: t.agent.plain }));
     const focus = earlier.at(-1)?.agent.focus ?? [];
     const profile = context.profile();
-    const profileText = profile.selected.length ? `관심 군: ${profile.branch} · 담은 항목: ${profileLabel(profile)}` : '';
+    const profileText = profile.selected.length ? `관심 군: ${branchText(profile.branch)} · 담은 항목: ${profileLabel(profile)}` : '';
     const trace = {};
     const result = await runAgent({
       question: turn.question, tools, history, focus, profileText, trace,

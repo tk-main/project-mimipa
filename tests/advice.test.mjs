@@ -174,6 +174,18 @@ test('P13 preserves sources on a failed profile lookup and can retry the same se
   assert.match(answer.insight, /육군 군사특기는 83개/);
 });
 
+test("P13 with 관심 군 '전체' sums all four branches and charts per-branch counts", async () => {
+  const profile = { branch: '전체', selected: [{ type: '전공', name: '컴퓨터공학' }] };
+  const answer = await buildProfileInsight(profile, context);
+  const total = Number(answer.insight.match(/모두 합쳐 (\d+)개/)?.[1]);
+  const perBranch = ['육군', '해군', '공군', '해병'].map(b => Number(answer.insight.match(new RegExp(`${b} (\\d+)개`))?.[1]));
+  assert(total > 0 && perBranch.every(n => Number.isInteger(n)));
+  assert.equal(total, perBranch.reduce((a, b) => a + b, 0));
+  assert.match(answer.insight, /육군 83개/);
+  assert.equal(answer.chart.factIds.length, 4);
+  assert.match(answer.footer, /4개 군/);
+});
+
 test('P08 directs status questions to the detail panel and official menu without fetching or quoting figures', async t => {
   for (const question of ['지금 경쟁률이 몇 대 일이야?', '최근 접수현황은 어디서 봐?', '지원율은 얼마야?', '접수 인원을 알려줘']) {
     assert.equal(keywordPattern(question), 'P08', question);
