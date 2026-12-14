@@ -939,6 +939,11 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 .demo-bar p { flex: 1; min-width: 0; font-size: .875rem; line-height: 1.4; }
 .demo-short { display: none; }
 .demo-badge { flex: none; padding: .1rem .5rem; border-radius: 999px; background: #f2c14e; color: #1b2a4a; font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
+button.demo-intro { position: relative; display: inline-flex; align-items: center; gap: .25rem; border: 0; font-family: inherit; line-height: 1.5; cursor: pointer; }
+button.demo-intro::after { content: ""; position: absolute; inset: -.6rem -.35rem; } /* 손가락으로 누르기 쉽게 누르는 자리만 넓힘 */
+button.demo-intro svg { width: .85rem; height: .85rem; opacity: .75; }
+button.demo-intro:hover { background: #f7d27a; box-shadow: 0 0 0 3px #f2c14e40; }
+button.demo-intro:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .demo-feedback { flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 34px; padding: .3rem .85rem; border: 0; border-radius: 999px; background: white; color: var(--navy, #1b2a4a); font-size: .85rem; font-weight: 750; box-shadow: 0 2px 8px #0003; }
 .demo-feedback:hover { background: #f2c14e; }
 .demo-feedback svg, .feedback-open svg { width: 1rem; height: 1rem; }
