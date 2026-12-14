@@ -1,5 +1,6 @@
 import { ALL_BRANCHES, BRANCH_CHOICES, branchesOf, branchPhrase, FALLBACK, createCatalog, createProfileQueries, filterCandidates, recruitmentGroups, branchGroups, searchNames, enterSuggestion, selectionKey, blendSimilarity, normalizeCompare, toggleCompare, COMPARE_LIMIT } from './logic.js';
 import { createDataStore } from './data.js';
+import { withApplicants } from './applicants.js';
 import { PROFILES_KEY, LEGACY_PROFILE_KEY, PROFILE_LIMIT, PROFILE_NAME_MAX, DEFAULT_PROFILE_NAME, DEFAULT_BRANCH, emptyStore, readStore, activeProfile, legacyValue, addProfile, switchProfile, renameProfile, removeProfile, updateActive } from './profiles.js';
 import { STATUS_SOURCE, STATUS_PAGE, COUNT_FIELDS, getStatusPhase, formatStatusDate, formatStatusMonth } from './status.js';
 import { createSimilarityClient } from './ai.js';
@@ -8,7 +9,7 @@ import { createAdviceScreen } from './advice-screen.js';
 import { createMascot, mimiSvg } from './mascot.js';
 import { renderGuide, guideIntro } from './guide.js';
 import { setupFeedback } from './feedback.js';
-import { escape, URLS, link, official, raw, dateMarkup, source, sourcesBox, sourceFootnote, identity, recruitment, schedule, conditionBadges, evidenceSummary, evidence, rawConditions, compareTable } from './view.js';
+import { formatKoreanDate, escape, URLS, link, official, raw, dateMarkup, source, sourcesBox, sourceFootnote, identity, recruitment, schedule, conditionBadges, evidenceSummary, evidence, rawConditions, compareTable } from './view.js';
 
 import { aboutDuty, glance, hasConditionValue } from './view.js'; // 특기 상세 화면(하는 일·한눈에 보기·접힌 원문)
 const main = document.querySelector('#main');
@@ -96,7 +97,7 @@ const nameTypes = branch => [...new Set(branchesOf(branch).flatMap(b => Object.k
   .sort((a, b) => (NAME_TYPE_ORDER.indexOf(a) + 9) % 9 - (NAME_TYPE_ORDER.indexOf(b) + 9) % 9);
 function updateProfileCount() { const node = document.querySelector('#profile-count'); if (node) { node.textContent = conditions.selected.length; node.hidden = !conditions.selected.length; } }
 export const currentProfile = () => ({ name: activeName(), branch: conditions.branch, selected: [...conditions.selected] });
-let d1, manifest, report, positions = [], compared = [], namesState, profileQueries, ai, advice;
+let d1, manifest, report, applicantMeta = null, positions = [], compared = [], namesState, profileQueries, ai, advice;
 let suggestions = [], activeSuggestion = -1, unjoinedOpen = false;
 const validIds = () => positions.map(p => p.id);
 const queryKey = () => JSON.stringify([conditions.branch, conditions.selected]);
@@ -289,6 +290,12 @@ function candidateCard({ position: p, links, aiLabel }) {
     <div class="card-actions"><a class="button primary" href="#/position/${encodeURIComponent(p.id)}" aria-label="${escape(p.특기명)} 상세 보기">상세 보기</a>${compareButton(p)}</div>
     ${sourceFootnote()}</article>`;
 }
+// 정렬 설명. 접수 인원 스냅샷이 있으면 마지막 기준과 그 자료 날짜를 함께 밝힌다.
+function sortNote() {
+  const base = '모집 조건 정보가 있는 후보 → 직접 관련 → 간접 관련 → 연결 이름이 많은 순서입니다.';
+  if (!applicantMeta) return `${base} 지원 우선순위나 공식 배점이 아닙니다.`;
+  return `${base} 이 순서가 같으면 최근 1년 접수 인원이 많은 군사특기가 먼저입니다(병무청 접수현황, ${escape(formatKoreanDate(applicantMeta.fetchedAt))} 받은 자료 기준). 지원 우선순위·공식 배점·경쟁률·합격 가능성이 아닙니다.`;
+}
 function renderCandidates() {
   const queryState = profileQueries.get(conditions.branch, conditions.selected);
   ensureAI(queryState);
@@ -309,7 +316,7 @@ function renderCandidates() {
   const filters = `<section class="list-filters panel" aria-label="후보 목록 필터">${branchFilter}<fieldset><legend>모집구분</legend><div class="filter-chips">${[['', allCount], ...groups].map(([name, count]) => `<button type="button" class="chip filter-chip" data-recruitment="${escape(name)}" aria-pressed="${conditions.recruitment === name}">${escape(name || '전체')} <span>${count}개</span></button>`).join('')}</div></fieldset>
     <label class="choice joined-toggle"><input id="joined-only" type="checkbox" name="joinedOnly" ${conditions.joinedOnly ? 'checked' : ''}>조건 정보 있는 후보만</label>
     <p id="result-count" class="hint" role="status" aria-live="polite">전체 ${results.length}개 중 ${visible.length}개 · 모집 조건 정보와 연결된 후보 ${visible.filter(r => r.position.specialty).length}개</p>
-    <p class="sort-note">모집 조건 정보가 있는 후보 → 직접 관련 → 간접 관련 → 연결 이름이 많은 순서입니다. 지원 우선순위나 공식 배점이 아닙니다.</p></section>`;
+    <p class="sort-note">${sortNote()}</p></section>`;
   if (!visible.length) return header + filters + `<section class="empty panel"><h2>이 필터에 해당하는 후보가 없습니다</h2><p>선택한 모집구분이나 조건 정보 필터를 바꾸면 다른 후보를 볼 수 있습니다.</p><button class="button secondary" data-clear-filters>목록 필터 초기화</button></section>`;
   const joined = visible.filter(r => r.position.specialty), unjoined = visible.filter(r => !r.position.specialty);
   return header + `<div class="results-layout"><div class="results-main">` + filters + aiStatus() + `${joined.length ? `<div class="candidate-grid">${joined.map(candidateCard).join('')}</div>` : ''}
@@ -876,9 +883,12 @@ function startTour() { closeDrawer(); const steps = TOURS[routeKey()]; if (steps
 
 async function start() {
   try {
-    [d1, manifest, report] = await Promise.all(['specialties.json', 'eligibility/index.json', 'join-report.json'].map(store.get));
+    // 접수 인원 스냅샷은 마지막 정렬 기준일 뿐이라, 못 불러와도 나머지 화면은 그대로 연다.
+    let applicants;
+    [d1, manifest, report, applicants] = await Promise.all([...['specialties.json', 'eligibility/index.json', 'join-report.json'].map(store.get), store.get('applicants.json').catch(() => null)]);
     if (d1.meta.complete !== true || manifest.meta.complete !== true || manifest.version !== 2) throw new Error('완성 사본 필요');
-    positions = createCatalog(d1, manifest, report);
+    applicantMeta = applicants?.meta ?? null;
+    positions = withApplicants(createCatalog(d1, manifest, report), applicants);
     profileQueries = createProfileQueries(positions, (branch, item) => store.lookup(manifest, branch, item), querySettled);
     advice = createAdviceScreen({ d1, manifest, store, positions, loadStatus, profile: () => ({ branch: conditions.branch, selected: [...conditions.selected] }), onTour: startTour, onQuestion: question => { suggestFromQuestion(question); } }, adviceCatalog(d1, positions), aiClient);
     readProfile(); updateProfileCount();
