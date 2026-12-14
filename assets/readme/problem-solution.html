@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!-- README 위쪽 '왜 만들었나요' 인포그래픽 원본.
+     assets/readme/problem-solution-{light,dark}.png 를 이 파일로 다시 만든다.
+     1) Pretendard woff2(npm 'pretendard' 패키지 dist/web/static/woff2)를 이 파일 옆에 두고
+     2) 너비 1200px, deviceScaleFactor 2로 전체 화면을 캡처한다. 다크 판은 body에 class="dark"를 붙여 캡처.
+     병무청 화면 구성(왼쪽 칸)은 2026-12 기준. 병무청 메뉴가 바뀌면 왼쪽 칸 문구를 다시 확인한다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: P; src: url(Pretendard-Regular.woff2); font-weight: 400; }
+@font-face { font-family: P; src: url(Pretendard-Medium.woff2); font-weight: 500; }
+@font-face { font-family: P; src: url(Pretendard-SemiBold.woff2); font-weight: 600; }
+@font-face { font-family: P; src: url(Pretendard-Bold.woff2); font-weight: 700; }
+@font-face { font-family: P; src: url(Pretendard-ExtraBold.woff2); font-weight: 800; }
+:root {
+  --bg: #e9edf3; --panel: #ffffffee; --card: #fff; --line: #e1e6ef;
+  --navy: #1b2a4a; --text: #1b2a4a; --muted: #5a6478;
+  --blue: #3459e6; --blue-soft: #eef2fd; --blue-line: #c3cff5;
+  --warn: #b2670e; --warn-soft: #fbf3e8; --warn-line: #efd9bb;
+  --strip: #1b2a4a; --strip-text: #e3e9fb;
+  --shadow: 0 1px 2px #1b2a4a0d, 0 6px 22px #1b2a4a14;
+  --camo-opacity: 1;
+}
+body.dark {
+  --bg: #0e1526; --panel: #141d33f2; --card: #1a2540; --line: #2a3756;
+  --navy: #e8edf9; --text: #dfe6f5; --muted: #a3aec6;
+  --blue: #8aa2ff; --blue-soft: #1f2d55; --blue-line: #3a4f8f;
+  --warn: #f0b467; --warn-soft: #2f2516; --warn-line: #5a4426;
+  --strip: #26355f; --strip-text: #e3e9fb;
+  --shadow: 0 1px 2px #0006, 0 6px 22px #0005;
+  --camo-opacity: .07;
+}
+* { box-sizing: border-box; margin: 0; }
+body { width: 1200px; font-family: P, sans-serif; color: var(--text); background: var(--bg); position: relative; word-break: keep-all; }
+.camo { position: absolute; inset: 0; background-image: url(../camo-digital.svg); background-size: 288px; image-rendering: pixelated; opacity: var(--camo-opacity); }
+.wrap { position: relative; padding: 40px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: 40px 44px 36px; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+.eyebrow { font-size: 15px; font-weight: 700; color: var(--blue); margin-bottom: 8px; }
+h1 { font-size: 38px; font-weight: 800; letter-spacing: -.04em; color: var(--navy); line-height: 1.3; }
+.lead { margin-top: 10px; font-size: 17px; color: var(--muted); }
+.lead b { color: var(--text); font-weight: 700; }
+.mimi-box { display: flex; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.bubble { position: relative; background: var(--card); border: 1px solid var(--blue-line); border-radius: 18px 18px 4px 18px; padding: 12px 16px; font-size: 15px; font-weight: 600; color: var(--navy); line-height: 1.5; margin-bottom: 62px; box-shadow: var(--shadow); }
+.mimi { width: 118px; height: 118px; border-radius: 50%; }
+body.dark .mimi .hat { stroke: #9fb1ef; stroke-width: 1.3; stroke-linejoin: round; }
+
+.cols-head { display: grid; grid-template-columns: 1fr 56px 1fr; margin-bottom: 12px; }
+.cols-head div { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.cols-head .before { color: var(--warn); }
+.cols-head .after { color: var(--blue); }
+.tag { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+.before .tag { background: var(--warn-soft); border: 1px solid var(--warn-line); }
+.after .tag { background: var(--blue-soft); border: 1px solid var(--blue-line); }
+
+.row { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: stretch; margin-bottom: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
+.card.b { border-left: 5px solid var(--warn); }
+.card.a { border-left: 5px solid var(--blue); background: linear-gradient(0deg, var(--card), var(--card)); }
+.num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; }
+.b .num { background: var(--warn); }
+.a .num { background: var(--blue); }
+body.dark .num { color: #0e1526; }
+.card h3 { font-size: 18px; font-weight: 750; font-weight: 700; color: var(--navy); line-height: 1.4; letter-spacing: -.02em; }
+.card p { margin-top: 5px; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.chip { font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 7px; border: 1px dashed var(--warn-line); color: var(--muted); background: var(--warn-soft); }
+.a .chip { border: 1px solid var(--blue-line); background: var(--blue-soft); color: var(--blue); }
+.arrow { display: grid; place-items: center; }
+.arrow svg { width: 34px; height: 34px; }
+
+.strip { margin-top: 22px; background: var(--strip); color: var(--strip-text); border-radius: 16px; padding: 16px 22px; display: flex; align-items: center; gap: 14px; font-size: 15.5px; }
+.strip b { color: #fff; font-weight: 700; }
+.strip .dot { width: 10px; height: 10px; border-radius: 50%; background: #f2c14e; flex-shrink: 0; }
+.foot { margin-top: 12px; display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="camo"></div>
+<div class="wrap"><div class="panel">
+  <header>
+    <div>
+      <div class="eyebrow">미미파가 푸는 문제</div>
+      <h1>군사특기 고르기,<br>어디서 막힐까요?</h1>
+      <p class="lead">모집병으로 지원하려면 내 전공·자격과 이어지는 군사특기를 찾고, 조건과 일정을 견줘 봐야 해요.<br>필요한 공식 정보는 다 있지만, <b>여러 화면에 나뉘어 있어서</b> 직접 모아 보기가 번거로워요.</p>
+    </div>
+    <div class="mimi-box">
+      <div class="bubble">전공·자격증만 담아 주세요.<br>네 군을 같이 찾아볼게요!</div>
+      <svg class="mimi" viewBox="4 4 56 58" aria-hidden="true">
+        <ellipse cx="32" cy="60" rx="15" ry="2.6" fill="#1b2a4a" opacity=".15"/>
+        <rect x="11" y="20" width="42" height="36" rx="16" fill="#3459e6"/>
+        <ellipse cx="25" cy="38" rx="3" ry="3.6" fill="#13203a"/><ellipse cx="39" cy="38" rx="3" ry="3.6" fill="#13203a"/>
+        <circle cx="26" cy="36.6" r="1" fill="#fff"/><circle cx="40" cy="36.6" r="1" fill="#fff"/>
+        <circle cx="20" cy="45" r="2.6" fill="#ff9fb2" opacity=".7"/><circle cx="44" cy="45" r="2.6" fill="#ff9fb2" opacity=".7"/>
+        <path d="M28 46q4 3.5 8 0" fill="none" stroke="#13203a" stroke-width="2" stroke-linecap="round"/>
+        <rect x="19" y="53" width="9" height="5" rx="2.5" fill="#22336b"/><rect x="36" y="53" width="9" height="5" rx="2.5" fill="#22336b"/>
+        <path class="hat" d="M30 25h26a3 3 0 0 1 0 6H30z" fill="#1b2a4a"/><path class="hat" d="M13 26c1-10 9-16 19-16s18 6 19 16z" fill="#1b2a4a"/><circle cx="25" cy="18" r="2.6" fill="#f2c14e"/>
+      </svg>
+    </div>
+  </header>
+
+  <div class="cols-head">
+    <div class="before">미미파 없이 <span class="tag">병무청 화면을 직접 오가며</span></div><div></div>
+    <div class="after">미미파에서는 <span class="tag">내 프로필 하나로</span></div>
+  </div>
+
+  <div class="row">
+    <div class="card b"><span class="num">1</span><div><h3>정보가 여러 메뉴에 나뉘어 있어요</h3><p>모집 일정, 지원 조건, 업무 설명, 접수 현황을 각각 다른 화면에서 찾아야 해요.</p>
+      <div class="chips"><span class="chip">이달의 모집계획</span><span class="chip">지원요건 검색</span><span class="chip">군사특기 설명</span><span class="chip">실시간 지원현황</span></div></div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"/></svg></div>
+    <div class="card a"><span class="num">1</span><div><h3>후보마다 한 화면에 모아 보여 줘요</h3><p>연결 근거, 조건 원문, 최신 접수 일정, 최근 접수현황을 함께 보고, 값마다 병무청 출처와 확인일이 붙어요.</p></div></div>
+  </div>
+
+  <div class="row">
+    <div class="card b"><span class="num">2</span><div><h3>전공·자격으로 찾으려면 조건을 하나씩 골라야 해요</h3><p>병무청 지원가능분야 검색은 군·모집구분·입영 연월·접수 회차를 먼저 정해야 해서, 네 군을 다 보려면 여러 번 검색해야 해요.</p></div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"/></svg></div>
+    <div class="card a"><span class="num">2</span><div><h3>프로필에 한 번 담으면 네 군을 한꺼번에</h3><p>관심 군을 ‘전체’로 두면 육군·해군·공군·해병에서 내 전공·자격증·면허와 연결된 군사특기를 같이 찾아요.</p>
+      <div class="chips"><span class="chip">전체</span><span class="chip">육군</span><span class="chip">해군</span><span class="chip">공군</span><span class="chip">해병</span></div></div></div>
+  </div>
+
+  <div class="row">
+    <div class="card b"><span class="num">3</span><div><h3>후보를 나란히 놓고 볼 곳이 없어요</h3><p>마음에 드는 군사특기마다 조건과 일정을 따로 적어 두고 직접 견줘 봐야 해요.</p></div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"/></svg></div>
+    <div class="card a"><span class="num">3</span><div><h3>비교함에 담아 나란히 비교해요</h3><p>최대 3개를 담아 모집구분, 접수기간, 입영시기, 면접 여부, 신체 조건을 한 표로 봐요.</p></div></div>
+  </div>
+
+  <div class="row">
+    <div class="card b"><span class="num">4</span><div><h3>모집구분, 회차, 신체등급… 말이 낯설어요</h3><p>처음 보는 용어가 많아 무엇부터 확인해야 할지 감 잡기 어려워요.</p></div></div>
+    <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"/></svg></div>
+    <div class="card a"><span class="num">4</span><div><h3>미미에게 쉬운 말로 물어봐요</h3><p>미미가 병무청 자료를 근거로 답하고 원문 링크를 붙여 줘요. 입대 안내에서 전체 흐름도 볼 수 있어요.</p></div></div>
+  </div>
+
+  <div class="strip"><span class="dot"></span><span><b>미미파는 정보를 모아 보여 줄 뿐, 지원 자격을 판정하거나 합격 가능성을 예측하지 않아요.</b> 최종 확인과 지원은 병무청에서 해요.</span></div>
+  <div class="foot"><span>병무청 화면 구성은 2026년 12월 병무청 누리집·병무민원 포털 기준이에요.</span><span>미미파 · project-mimipa.vercel.app</span></div>
+</div></div>
+</body>
+</html>
