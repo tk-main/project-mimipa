@@ -245,9 +245,12 @@ function mount({ footer, header, isChatOpen, request, storage, mimi }) {
   // 맨 위 시연 안내 줄: 처음 들어온 사람 눈에 바로 띄고, 스크롤하면 같이 올라가서 화면을 가리지 않는다.
   const bar = document.createElement('div');
   bar.className = 'demo-bar';
-  bar.innerHTML = `<div class="demo-bar-inner"><span class="demo-badge">시연판</span><p><span class="demo-long">지금 보고 계신 미미파는 시연용이에요. 써 보고 느낀 점을 들려주세요.</span><span class="demo-short">써 보고 의견을 들려주세요</span></p><button type="button" class="demo-feedback">${ICON}의견 보내기</button></div>`;
+  bar.innerHTML = `<div class="demo-bar-inner"><button type="button" class="demo-badge demo-intro" aria-haspopup="dialog" aria-label="시연판 안내 다시 보기" title="미미파 소개와 의견 보내는 법 다시 보기">시연판<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><p><span class="demo-long">지금 보고 계신 미미파는 시연용이에요. 써 보고 느낀 점을 들려주세요.</span><span class="demo-short">써 보고 의견을 들려주세요</span></p><button type="button" class="demo-feedback">${ICON}의견 보내기</button></div>`;
   (header || document.body.firstElementChild).before(bar);
-  bar.querySelector('button').addEventListener('click', open);
+  bar.querySelector('.demo-feedback').addEventListener('click', open);
+  // 맨 왼쪽 '시연판' 표시: 누르면 /feedback으로 처음 들어왔을 때 본 안내 팝업을 언제든 다시 연다.
+  const openInvite = inviteDialog(open, mimi);
+  bar.querySelector('.demo-intro').addEventListener('click', openInvite);
 
   // 페이지 끝까지 본 사람을 위한 푸터 버튼(미미·말풍선을 피해 왼쪽 맨 아래 줄).
   const row = document.createElement('div');
@@ -256,57 +259,76 @@ function mount({ footer, header, isChatOpen, request, storage, mimi }) {
   footer.append(row);
   row.querySelector('button').addEventListener('click', open);
 
-  if (isInviteUrl(location)) showInvite(open, storage, mimi);
+  if (isInviteUrl(location)) {
+    try { storage?.setItem(INVITE_KEY, '1'); } catch {}
+    // 주소창은 원래 주소로 돌려놓는다(새로 고침해도 팝업이 다시 뜨지 않게). 기록은 이 탭의 sessionStorage에 남는다.
+    try { history.replaceState(history.state, '', `/${location.hash}`); } catch {}
+    openInvite();
+  }
 }
 
-// 피드백 요청 주소로 온 사람에게 프로젝트 소개·부탁·방법을 한 번 보여 준다. 원래 주소(/)는 그대로다.
-function showInvite(openFeedback, storage, mimi) {
-  try { storage?.setItem(INVITE_KEY, '1'); } catch {}
-  // 주소창은 원래 주소로 돌려놓는다(새로 고침해도 팝업이 다시 뜨지 않게). 기록은 이 탭의 sessionStorage에 남는다.
-  try { history.replaceState(history.state, '', `/${location.hash}`); } catch {}
-  const invite = document.createElement('dialog');
-  invite.className = 'feedback-dialog invite-dialog';
-  invite.setAttribute('aria-labelledby', 'invite-title');
-  invite.innerHTML = `
-    <div class="invite-hero">
-      <div class="invite-mimi" aria-hidden="true">${mimi()}</div>
-      <div>
-        <span class="demo-badge">시연판</span>
-        <h2 id="invite-title" tabindex="-1">미미파 시연에 와 주셔서 고마워요</h2>
-        <p>전공·자격증만 알려 주면, AI 도우미 <strong>미미</strong>가 병무청 공식 자료로 나에게 맞는 군사특기를 함께 찾아 줘요.</p>
+// 프로젝트 소개·부탁·방법 팝업. 피드백 요청 주소로 온 사람에게 한 번 보여 주고, '시연판'을 누르면 다시 연다.
+// 여는 함수를 돌려준다(창은 처음 열 때 한 번만 만든다).
+function inviteDialog(openFeedback, mimi) {
+  let invite = null, opener = null;
+  return event => {
+    opener = event?.currentTarget || null;
+    if (!invite) invite = build();
+    if (!invite.open) invite.showModal();
+    invite.querySelector('h2').focus();
+  };
+  function build() {
+    const invite = document.createElement('dialog');
+    invite.className = 'feedback-dialog invite-dialog';
+    invite.setAttribute('aria-labelledby', 'invite-title');
+    invite.innerHTML = `
+      <div class="invite-hero">
+        <div class="invite-mimi" aria-hidden="true">${mimi()}</div>
+        <div>
+          <span class="demo-badge">시연판</span>
+          <h2 id="invite-title" tabindex="-1">미미파 시연에 와 주셔서 고마워요</h2>
+          <p>전공·자격증만 알려 주면, AI 도우미 <strong>미미</strong>가 병무청 공식 자료로 나에게 맞는 군사특기를 함께 찾아 줘요.</p>
+        </div>
       </div>
-    </div>
-    <div class="invite-body">
-      <ul class="invite-features">
-        <li class="ai"><span class="invite-ico" aria-hidden="true">✦</span><strong>AI 미미에게 묻기</strong><small>"정보처리기사 있으면 어디가 좋아?"처럼 편하게 물어보면 병무청 자료를 찾아 근거와 함께 답해요</small></li>
-        <li><span class="invite-ico" aria-hidden="true">⌕</span><strong>내 조건으로 찾기</strong><small>전공·자격증과 연결된 육군·해군·공군·해병 군사특기만 골라 보여 줘요</small></li>
-        <li><span class="invite-ico" aria-hidden="true">⇆</span><strong>한눈에 비교</strong><small>모집 조건과 일정을 나란히 놓고 비교해요</small></li>
-      </ul>
-      <section class="invite-ask">
-        <h3>이렇게 써 보세요 <span>5분이면 충분해요</span></h3>
-        <ol class="invite-steps">
-          <li><strong>내 프로필</strong>에 전공이나 자격증을 넣어 보세요. 계획만 있어도 괜찮아요.</li>
-          <li>오른쪽 아래 <strong>미미</strong>를 눌러 궁금한 걸 물어보세요. AI 답변이 얼마나 쓸모 있었는지가 특히 궁금해요.</li>
-          <li><strong>후보 목록</strong>과 <strong>비교함</strong>에서 군사특기를 골라 비교해 보세요.</li>
-        </ol>
-      </section>
-      <section class="invite-how">
-        <h3>의견은 이렇게 보내 주세요</h3>
-        <p>화면 맨 위 <span class="invite-chip">의견 보내기</span> 버튼을 언제든 누르면 돼요. 한 줄도 좋고, <strong>상세 피드백</strong>에서 주제별로 나눠 써 주시면 더 큰 도움이 돼요. 좋았던 점보다 <strong>불편했던 점, 헷갈렸던 말</strong>이 가장 반가워요.</p>
-        <small>이름·연락처 같은 개인정보는 적지 마세요.</small>
-      </section>
-      <div class="feedback-actions">
-        <button type="button" class="button secondary" data-invite="feedback">바로 의견 쓰기</button>
-        <button type="button" class="button primary" data-invite="start">미미와 둘러보기</button>
-      </div>
-    </div>`;
-  document.body.append(invite);
-  invite.addEventListener('click', event => {
-    const action = event.target.closest('[data-invite]')?.dataset.invite;
-    if (!action && event.target !== invite) return;
-    invite.close();
-    if (action === 'feedback') openFeedback({ currentTarget: document.querySelector('.demo-feedback') });
-  });
-  invite.showModal();
-  invite.querySelector('h2').focus();
+      <div class="invite-body">
+        <section class="invite-why" aria-labelledby="invite-why-title">
+          <h3 id="invite-why-title">미미파는 왜 만들었나요</h3>
+          <p>공식 정보는 병무청에 다 있지만, 여러 화면에 나뉘어 있어 직접 모아 보기가 번거로워요.</p>
+          <ul class="invite-why-rows">
+            <li><span class="why-problem"><span class="sr-only">미미파 없이</span>정보가 여러 화면에</span><span class="sr-only">미미파에서는</span><span class="why-fix">조건·일정·접수현황을 <strong>한 화면에</strong></span></li>
+            <li><span class="why-problem"><span class="sr-only">미미파 없이</span>군·회차마다 다시 검색</span><span class="sr-only">미미파에서는</span><span class="why-fix">프로필 한 번으로 <strong>네 군을 한꺼번에</strong></span></li>
+            <li><span class="why-problem"><span class="sr-only">미미파 없이</span>나란히 볼 곳이 없음</span><span class="sr-only">미미파에서는</span><span class="why-fix"><strong>비교함</strong>에 3개까지 담아 한 표로</span></li>
+            <li class="ai"><span class="why-problem"><span class="sr-only">미미파 없이</span>모집구분·회차… 낯선 말</span><span class="sr-only">미미파에서는</span><span class="why-fix"><strong>AI 미미</strong>가 쉬운 말로, 원문 링크와 함께</span></li>
+          </ul>
+          <small>정보를 모아 보여 줄 뿐, 지원 자격 판정이나 합격 예측은 하지 않아요. 최종 확인은 병무청에서 해요.</small>
+        </section>
+        <section class="invite-ask">
+          <h3>이렇게 써 보세요 <span>5분이면 충분해요</span></h3>
+          <ol class="invite-steps">
+            <li><strong>내 프로필</strong>에 전공이나 자격증을 넣어 보세요. 계획만 있어도 괜찮아요.</li>
+            <li>오른쪽 아래 <strong>미미</strong>를 눌러 궁금한 걸 물어보세요. AI 답변이 얼마나 쓸모 있었는지가 특히 궁금해요.</li>
+            <li><strong>후보 목록</strong>과 <strong>비교함</strong>에서 군사특기를 골라 비교해 보세요.</li>
+          </ol>
+        </section>
+        <section class="invite-how">
+          <h3>의견은 이렇게 보내 주세요</h3>
+          <p>화면 맨 위 <span class="invite-chip">의견 보내기</span> 버튼을 언제든 누르면 돼요. 한 줄도 좋고, <strong>상세 피드백</strong>에서 주제별로 나눠 써 주시면 더 큰 도움이 돼요. 좋았던 점보다 <strong>불편했던 점, 헷갈렸던 말</strong>이 가장 반가워요.</p>
+          <small>이름·연락처 같은 개인정보는 적지 마세요.</small>
+        </section>
+        <div class="feedback-actions">
+          <button type="button" class="button secondary" data-invite="feedback">바로 의견 쓰기</button>
+          <button type="button" class="button primary" data-invite="start">미미와 둘러보기</button>
+        </div>
+      </div>`;
+    document.body.append(invite);
+    invite.addEventListener('click', event => {
+      const action = event.target.closest('[data-invite]')?.dataset.invite;
+      if (!action && event.target !== invite) return;
+      invite.close();
+      if (action === 'feedback') openFeedback({ currentTarget: document.querySelector('.demo-feedback') });
+    });
+    // 닫으면 '시연판'으로 다시 열었던 경우 그 버튼으로 초점을 돌려준다(처음 자동으로 뜬 경우는 그대로).
+    invite.addEventListener('close', () => { if (opener && !document.querySelector('dialog[open]')) opener.focus(); });
+    return invite;
+  }
 }

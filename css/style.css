@@ -939,6 +939,11 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 .demo-bar p { flex: 1; min-width: 0; font-size: .875rem; line-height: 1.4; }
 .demo-short { display: none; }
 .demo-badge { flex: none; padding: .1rem .5rem; border-radius: 999px; background: #f2c14e; color: #1b2a4a; font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
+button.demo-intro { position: relative; display: inline-flex; align-items: center; gap: .25rem; border: 0; font-family: inherit; line-height: 1.5; cursor: pointer; }
+button.demo-intro::after { content: ""; position: absolute; inset: -.6rem -.35rem; } /* 손가락으로 누르기 쉽게 누르는 자리만 넓힘 */
+button.demo-intro svg { width: .85rem; height: .85rem; opacity: .75; }
+button.demo-intro:hover { background: #f7d27a; box-shadow: 0 0 0 3px #f2c14e40; }
+button.demo-intro:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .demo-feedback { flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 34px; padding: .3rem .85rem; border: 0; border-radius: 999px; background: white; color: var(--navy, #1b2a4a); font-size: .85rem; font-weight: 750; box-shadow: 0 2px 8px #0003; }
 .demo-feedback:hover { background: #f2c14e; }
 .demo-feedback svg, .feedback-open svg { width: 1rem; height: 1rem; }
@@ -1005,13 +1010,16 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 .invite-mimi svg { width: 100%; height: 100%; overflow: visible; }
 .invite-mimi .mimi-body-g { animation: mimi-bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
 .invite-body { gap: .9rem; padding-top: 1.1rem; }
-.invite-features { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .55rem; margin: 0; padding: 0; list-style: none; }
-.invite-features li { display: grid; align-content: start; gap: .2rem; padding: .75rem .8rem; border: 1px solid var(--line); border-radius: .8rem; background: #fafbfe; }
-.invite-features li.ai { border-color: #b9c8f7; background: linear-gradient(160deg, #eef2fd, #f8f9ff); box-shadow: 0 4px 14px #3459e61f; }
-.invite-features strong { font-size: .9rem; }
-.invite-features small { font-size: .78rem; color: var(--muted); line-height: 1.5; }
-.invite-ico { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-bottom: .2rem; border-radius: .55rem; background: white; color: var(--green); font-size: 1rem; font-weight: 800; box-shadow: 0 1px 3px #1b2a4a1a; }
-.invite-features li.ai .invite-ico { background: var(--green); color: white; }
+/* '미미파는 왜 만들었나요': README 병목→해결 인포그래픽 축약판. 칸마다 위 줄 작게 '미미파 없이', 아래 줄 '미미파에서는'. */
+.invite-why > p { font-size: .86rem; color: #3a4660; }
+.invite-why > small { display: block; margin-top: .45rem; font-size: .76rem; color: var(--muted); }
+.invite-why-rows { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin: .55rem 0 0; padding: 0; list-style: none; }
+.invite-why-rows li { display: grid; align-content: start; gap: .1rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .7rem; background: #fafbfe; font-size: .84rem; line-height: 1.45; }
+.invite-why-rows li.ai { border-color: #b9c8f7; background: linear-gradient(160deg, #eef2fd, #f8f9ff); box-shadow: 0 3px 10px #3459e61a; }
+.why-problem { font-size: .76rem; color: #8a5a1c; }
+.why-fix { color: var(--text); word-break: keep-all; }
+.why-fix::before { content: "→ "; color: var(--green); font-weight: 800; }
+.why-fix strong { color: var(--green); }
 .invite-body h3 { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .45rem; font-size: .95rem; }
 .invite-body h3 span { font-size: .78rem; font-weight: 600; color: var(--green); }
 .invite-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .4rem; }
@@ -1021,9 +1029,16 @@ body.has-mimi.drawer-open .toast:not(:empty) { position: fixed; width: max-conte
 .invite-how p { font-size: .88rem; color: #3a4660; }
 .invite-how small { display: block; margin-top: .35rem; font-size: .78rem; color: #9a5b0a; }
 .invite-chip { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: var(--navy, #1b2a4a); color: white; font-size: .8rem; font-weight: 700; }
-@media (max-width: 560px) { .invite-features { grid-template-columns: 1fr; } .invite-features li { grid-template-columns: auto 1fr; column-gap: .65rem; } .invite-features .invite-ico { grid-row: span 2; margin: 0; } .invite-hero { padding: 1.2rem 1.1rem 1.1rem; } .invite-mimi { width: 68px; height: 68px; } .invite-hero h2 { font-size: 1.12rem; } }
+@media (max-width: 560px) {
+  .invite-hero { gap: .75rem; padding: 1.1rem 1.1rem 1rem; } .invite-mimi { width: 56px; height: 56px; } .invite-hero h2 { margin-top: .3rem; font-size: 1.08rem; } .invite-hero p { font-size: .85rem; line-height: 1.55; }
+  .invite-why-rows { grid-template-columns: 1fr; gap: .35rem; }
+  .invite-why-rows li { padding: .42rem .7rem; }
+  .invite-dialog .feedback-actions .button { padding-inline: .6rem; white-space: nowrap; }
+}
 @media (prefers-reduced-motion: reduce) { .invite-mimi .mimi-body-g { animation: none; } }
 @media (max-width: 480px) { .feedback-actions .button { flex: 1; } .feedback-scale span { font-size: .8rem; } .feedback-item-head label { display: none; } }
+/* 화면이 낮으면(휴대폰·작은 노트북) 안내를 다 읽지 않아도 버튼이 늘 보이게 아래에 붙인다. */
+.invite-dialog .feedback-actions { position: sticky; bottom: 0; z-index: 1; margin: -.3rem -1.3rem -1.3rem; padding: 1.1rem 1.3rem 1.1rem; background: linear-gradient(#ffffff00, #fff 1rem); }
 .invite-dialog h2:focus, .feedback-done h2:focus { outline: none; }
 .invite-mimi [data-hat] { display: none; }
 body:not([data-branch]) .invite-mimi [data-hat="base"], body[data-branch="base"] .invite-mimi [data-hat="base"], body[data-branch="army"] .invite-mimi [data-hat="army"], body[data-branch="navy"] .invite-mimi [data-hat="navy"], body[data-branch="air"] .invite-mimi [data-hat="air"], body[data-branch="marine"] .invite-mimi [data-hat="marine"] { display: inline; }
