@@ -1,5 +1,5 @@
 # 병무청 자료 자동 갱신. 구조·대처법: docs/05_데이터수집.md의 '자동 갱신'.
-# - 6시간마다(한국시간 05:17·11:17·17:17·23:17) D1·D2·D3를 확인하고, 바뀌었으면 검사(npm test) 뒤 main에 커밋한다 → Vercel이 배포.
+# - 6시간마다(한국시간 05:17·11:17·17:17·23:17) D1·D2·D3와 선발 배점 기준(D6)·육군 합격선(F1)을 확인하고, 바뀌었으면 검사(npm test) 뒤 main에 커밋한다 → Vercel이 배포.
 # - 변화가 너무 크면 main에 넣지 않고 data-refresh/… 브랜치와 '자료 변경 검토 필요' 이슈로 사람에게 넘긴다.
 # - 실패하면 '자료 자동 갱신 실패' 이슈를 열고(GitHub 메일 알림도 감), 다음에 성공하면 닫는다.
 # - 예약 작업 자체가 멈추는 경우는 Vercel의 /api/data-watchdog가 하루 1번 따로 확인한다.
@@ -135,7 +135,7 @@ jobs:
         run: |
           git config user.name "${GIT_NAME:-github-actions[bot]}"
           git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
-          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json
+          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json $(ls -d data/scoring data/cutlines.json 2>/dev/null)
           git commit -q -F "$RUNNER_TEMP/commit-message.txt"
           for attempt in 1 2 3; do
             if git fetch -q origin main && git rebase -q origin/main; then
@@ -157,7 +157,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -q -c "$branch"
-          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json
+          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json $(ls -d data/scoring data/cutlines.json 2>/dev/null)
           git commit -q -F "$RUNNER_TEMP/commit-message.txt"
           git push -q origin "$branch"
           node scripts/refresh-notify.mjs review --result="$RUNNER_TEMP/refresh-result.json" --branch="$branch"

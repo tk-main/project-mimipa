@@ -4,8 +4,9 @@
 //     1) D2 전체 건수를 1번 확인해 D2를 통째로 다시 받을지 정한다(건수 변화·캐시 없음·7일 경과·--force-d2).
 //     2) D1은 매번 통째로 다시 받고, D2는 새로 받거나 받아 둔 캐시로 다시 만든다(scripts/fetch-data.mjs).
 //     3) D3 접수현황으로 정렬용 접수 인원 사본을 다시 만든다(scripts/fetch-status-snapshot.mjs).
-//     4) 내용이 그대로이고 사본이 20시간 안에 확인된 것이면 공개 파일을 원래대로 되돌린다(불필요한 커밋·배포 방지).
-//     5) 변화가 너무 크면 large로 표시한다. 워크플로가 이때는 main에 바로 넣지 않고 사람 검토로 돌린다.
+//     4) 선발 배점 기준(D6)·육군 합격선(F1) 사본을 다시 만든다(scripts/fetch-scoring.mjs). 실패해도 경고만 남기고 예전 사본을 둔다.
+//     5) 내용이 그대로이고 사본이 20시간 안에 확인된 것이면 공개 파일을 원래대로 되돌린다(불필요한 커밋·배포 방지).
+//     6) 변화가 너무 크면 large로 표시한다. 워크플로가 이때는 main에 바로 넣지 않고 사람 검토로 돌린다.
 // git·GitHub에는 손대지 않는다. 결과는 --result 파일(JSON)과 화면 요약으로 남긴다.
 // 키는 환경 변수 DATA_GO_KR_KEY 또는 .env에서 읽고, 출력·파일에 남기지 않는다.
 import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
@@ -19,15 +20,17 @@ export const ENDPOINTS = {
   D1: 'https://apis.data.go.kr/1300000/gsTgMastr/list/gsTgMastr/list',
   D2: 'https://apis.data.go.kr/1300000/mjbJiWon/list',
   D3: 'https://apis.data.go.kr/1300000/MJBGJWJeopSuHH4/list',
+  D6: 'https://apis.data.go.kr/1300000//bjGiJun/list/bjGiJun/list', // 1300000 뒤 빗금 두 개(명세서 그대로)
 };
 const HOUR = 3_600_000;
 export const D2_MAX_AGE_MS = 7 * 24 * HOUR; // 건수가 그대로여도 이 기간마다 D2를 통째로 다시 받는다(같은 건수에서 내용만 바뀐 경우 대비).
 export const RECHECK_COMMIT_MS = 20 * HOUR; // 내용이 그대로여도 사본 확인 시각이 이보다 오래되면 시각만 새로 커밋한다(하루 1번 정도).
-export const LIMITS = { specialtiesDrop: 0.10, branchDrop: 0.30, d2RowsDrop: 0.10, matchRateDrop: 10, applicantsDrop: 0.30 };
+export const LIMITS = { specialtiesDrop: 0.10, branchDrop: 0.30, d2RowsDrop: 0.10, matchRateDrop: 10, applicantsDrop: 0.30, scoringDrop: 0.30 };
 const MAX_FETCH_RUNS = 12; // fetch-data.mjs는 25분마다 멈췄다 이어받는다(종료 코드 2). 최대 약 5시간.
 
 const OFFICIAL = ['data/specialties.json', 'data/join-report.json', 'data/eligibility'];
 const APPLICANTS = ['data/applicants.json'];
+const SCORING = ['data/scoring', 'data/cutlines.json'];
 
 function makeRedactor(key) {
   const variants = [key, encodeURIComponent(key)];
@@ -128,6 +131,9 @@ export async function summarize(root) {
   const eligibility = await readJSON(root, 'data/eligibility/index.json');
   const join = await readJSON(root, 'data/join-report.json');
   const applicants = await readJSON(root, 'data/applicants.json');
+  const scoringFiles = await Promise.all((await listFiles(root, 'data/scoring')).map(file => readJSON(root, file)));
+  const scoring = scoringFiles.length ? { meta: scoringFiles[0].meta, rules: scoringFiles.flatMap(f => f.rules) } : null;
+  const cutlines = await readJSON(root, 'data/cutlines.json');
   const perBranch = {};
   for (const s of specialties?.specialties ?? []) perBranch[s.군] = (perBranch[s.군] ?? 0) + 1;
   return {
@@ -136,6 +142,8 @@ export async function summarize(root) {
       perBranch: Object.fromEntries(Object.entries(eligibility.branches ?? {}).map(([b, v]) => [b, v.rowCount])) },
     join: join && { matchRate: join.total?.rates?.codeAndName ?? null },
     applicants: applicants && { fetchedAt: applicants.meta.fetchedAt, specialties: applicants.counts.length },
+    scoring: scoring && { fetchedAt: scoring.meta.fetchedAt, rows: scoring.meta.totalCount, specialties: scoring.rules.length },
+    cutlines: cutlines && { fetchedAt: cutlines.meta.fetchedAt, rows: cutlines.meta.rowCount, specialties: cutlines.cutlines.length, fileUpdatedAt: cutlines.meta.fileUpdatedAt },
   };
 }
 
@@ -162,6 +170,11 @@ export function largeChanges(before, after, limits = LIMITS) {
   }
   if (before.applicants && after.applicants && drop(before.applicants.specialties, after.applicants.specialties) > limits.applicantsDrop) {
     reasons.push(`접수 인원 사본의 군사특기가 ${before.applicants.specialties}개 → ${after.applicants.specialties}개로 크게 줄었습니다.`);
+  }
+  for (const [id, label] of [['scoring', '선발 배점 기준'], ['cutlines', '육군 합격선']]) {
+    if (before[id] && after[id] && drop(before[id].specialties, after[id].specialties) > limits.scoringDrop) {
+      reasons.push(`${label} 사본의 군사특기가 ${before[id].specialties}개 → ${after[id].specialties}개로 크게 줄었습니다.`);
+    }
   }
   return reasons;
 }
@@ -224,6 +237,8 @@ const kst = iso => iso ? new Date(Date.parse(iso) + 9 * HOUR).toISOString().slic
 
 export function describe(result) {
   const { before, after, official, applicants, d2, large, missingRounds } = result;
+  const scoring = result.scoring ?? { changed: false, keep: false };
+  const warnings = result.warnings ?? [];
   const lines = [];
   const state = g => g.changed ? '내용 바뀜' : g.keep ? '내용 그대로, 확인 시각만 갱신' : '내용 그대로(커밋 안 함)';
   lines.push(`- 군사특기 정보(D1)·지원가능 정보(D2): ${state(official)}`);
@@ -231,7 +246,9 @@ export function describe(result) {
   lines.push(`  - D2 ${n(before.d2?.rows)} → ${n(after.d2?.rows)}행 (${d2.fresh ? '새로 받음' : '캐시 사용'}: ${d2.reason})`);
   lines.push(`  - D1·D2 연결 비율 ${before.join?.matchRate ?? '-'}% → ${after.join?.matchRate ?? '-'}%`);
   lines.push(`- 정렬용 접수 인원(D3): ${state(applicants)}, 군사특기 ${n(before.applicants?.specialties)} → ${n(after.applicants?.specialties)}개`);
-  lines.push(`- 확인 시각(한국시간): D1 ${kst(after.d1?.fetchedAt)}, D2 ${kst(after.d2?.fetchedAt)}, D3 ${kst(after.applicants?.fetchedAt)}`);
+  lines.push(`- 선발 배점 기준(D6)·육군 합격선(F1): ${state(scoring)}, 배점 군사특기 ${n(before.scoring?.specialties)} → ${n(after.scoring?.specialties)}개, 합격선 군사특기 ${n(before.cutlines?.specialties)} → ${n(after.cutlines?.specialties)}개`);
+  lines.push(`- 확인 시각(한국시간): D1 ${kst(after.d1?.fetchedAt)}, D2 ${kst(after.d2?.fetchedAt)}, D3 ${kst(after.applicants?.fetchedAt)}, D6 ${kst(after.scoring?.fetchedAt)}, F1 ${kst(after.cutlines?.fetchedAt)}`);
+  if (warnings.length) lines.push('', '**경고(나머지 자료는 정상 갱신)**', ...warnings.map(w => `- ${w}`));
   if (large.length) lines.push('', '**사람 확인이 필요한 큰 변화**', ...large.map(r => `- ${r}`));
   if (missingRounds.length) {
     lines.push('', '**접수현황(D3)엔 있는데 군사특기 정보(D1)엔 아직 없는 회차** (병무청 쪽 반영 지연일 수 있음)');
@@ -244,6 +261,7 @@ export function commitMessage(result) {
   const parts = [];
   if (result.official.changed) parts.push(`군사특기 ${n(result.after.d1?.specialties)}개·지원가능 ${n(result.after.d2?.rows)}행`);
   if (result.applicants.changed) parts.push(`접수 인원 ${n(result.after.applicants?.specialties)}개`);
+  if (result.scoring?.changed) parts.push(`배점·합격선 ${n(result.after.scoring?.specialties)}·${n(result.after.cutlines?.specialties)}개`);
   const title = parts.length ? `자료 자동 갱신: ${parts.join(', ')}` : '자료 자동 갱신: 내용 그대로, 확인 시각만 갱신';
   return `${title}\n\n${describe(result)}\n`;
 }
@@ -254,6 +272,7 @@ export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.no
   const redact = makeRedactor(key);
   const official = { paths: OFFICIAL, ...(await readGroup(root, OFFICIAL)) };
   const applicants = { paths: APPLICANTS, ...(await readGroup(root, APPLICANTS)) };
+  const scoring = { paths: SCORING, ...(await readGroup(root, SCORING)) };
   const before = await summarize(root);
 
   let probeTotal;
@@ -277,10 +296,15 @@ export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.no
   if (code !== 0) throw new Error(`fetch-data.mjs 실패(종료 코드 ${code})`);
   code = await runner(process.execPath, ['scripts/fetch-status-snapshot.mjs'], root);
   if (code !== 0) throw new Error(`fetch-status-snapshot.mjs 실패(종료 코드 ${code})`);
+  // 배점·합격선은 덧붙은 자료라 실패해도 전체 갱신을 멈추지 않는다. 받은 쪽만 바뀌고 못 받은 쪽은 예전 사본이 남는다.
+  const warnings = [];
+  code = await runner(process.execPath, ['scripts/fetch-scoring.mjs'], root);
+  if (code !== 0) warnings.push(`선발 배점 기준(D6) 또는 육군 합격선(F1)을 받지 못해 예전 사본을 그대로 둡니다(fetch-scoring.mjs 종료 코드 ${code}). 실행 기록에서 이유를 확인하세요.`);
 
   const after = await summarize(root);
   const newOfficial = await readGroup(root, OFFICIAL);
   const newApplicants = await readGroup(root, APPLICANTS);
+  const newScoring = await readGroup(root, SCORING);
   const statusRows = (await readJSON(root, 'data/raw/status-rows.json'))?.rows ?? [];
   const specialtiesNow = (await readJSON(root, 'data/specialties.json'))?.specialties ?? [];
   const missingRounds = roundsMissingInD1(statusRows, specialtiesNow, now());
@@ -292,23 +316,28 @@ export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.no
   };
   const officialState = decide(official, newOfficial, before.d1?.fetchedAt);
   const applicantsState = decide(applicants, newApplicants, before.applicants?.fetchedAt);
-  // 어차피 커밋한다면 두 묶음의 확인 시각을 함께 새로 남긴다(하루 커밋 수를 줄임).
-  if (officialState.keep || applicantsState.keep) officialState.keep = applicantsState.keep = true;
+  // 사본이 아직 하나도 없으면(첫 실행 전·둘 다 실패) 시각만 갱신할 것도 없다.
+  const scoringAt = before.cutlines?.fetchedAt ?? before.scoring?.fetchedAt;
+  const scoringState = scoringAt || scoring.digest !== newScoring.digest ? decide(scoring, newScoring, scoringAt) : { changed: false, keep: false };
+  // 어차피 커밋한다면 세 묶음의 확인 시각을 함께 새로 남긴다(하루 커밋 수를 줄임).
+  if (officialState.keep || applicantsState.keep || scoringState.keep) officialState.keep = applicantsState.keep = scoringState.keep = true;
   if (!officialState.keep) await restore(root, official);
   if (!applicantsState.keep) await restore(root, applicants);
+  if (!scoringState.keep) await restore(root, scoring);
   const finalAfter = await summarize(root);
 
   const changedLarge = largeChanges(
     { d1: officialState.changed ? before.d1 : null, d2: officialState.changed ? before.d2 : null,
-      join: officialState.changed ? before.join : null, applicants: applicantsState.changed ? before.applicants : null },
+      join: officialState.changed ? before.join : null, applicants: applicantsState.changed ? before.applicants : null,
+      scoring: scoringState.changed ? before.scoring : null, cutlines: scoringState.changed ? before.cutlines : null },
     after);
   const result = {
     checkedAt: new Date(now()).toISOString(),
     before, after: finalAfter, d2: { ...d2, probeTotal, cacheUpdated: d2.fresh },
-    official: officialState, applicants: applicantsState,
-    commit: officialState.keep || applicantsState.keep,
-    contentChanged: officialState.changed || applicantsState.changed,
-    large: changedLarge, missingRounds,
+    official: officialState, applicants: applicantsState, scoring: scoringState,
+    commit: officialState.keep || applicantsState.keep || scoringState.keep,
+    contentChanged: officialState.changed || applicantsState.changed || scoringState.changed,
+    large: changedLarge, missingRounds, warnings,
   };
   result.summary = describe(result);
   result.commitMessage = commitMessage(result);

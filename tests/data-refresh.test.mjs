@@ -75,7 +75,7 @@ test('largeChanges flags big drops and stays quiet for normal changes', () => {
 });
 
 // ---------- refresh() 전체 흐름: 가짜 수집기로 공개 파일을 바꿔 가며 확인 ----------
-async function makeRoot({ cacheTotal = 3, cacheAt = T0 } = {}) {
+async function makeRoot({ cacheTotal = 3, cacheAt = T0, withScoring = true } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'refresh-'));
   const at = new Date(T0).toISOString();
   const d1meta = { source: 's1', fetchedAt: at, fetchStartedAt: at, totalCount: 4 };
@@ -88,12 +88,16 @@ async function makeRoot({ cacheTotal = 3, cacheAt = T0 } = {}) {
   await writeFile(join(root, 'data/eligibility/index.json'), JSON.stringify({ meta: d2meta, branches: { 육군: { rowCount: 3 } } }) + '\n');
   await writeFile(join(root, 'data/eligibility/육군/0.json'), '{"names":[]}\n');
   await writeFile(join(root, 'data/applicants.json'), JSON.stringify({ meta: { fetchedAt: at, from: '20251215', to: '20261215' }, counts: [['육군', '1', 'a', 5, 1]] }) + '\n');
+  if (withScoring) {
+    await mkdir(join(root, 'data/scoring'), { recursive: true });
+    await writeFile(join(root, 'data/scoring/육군.json'), JSON.stringify({ meta: { fetchedAt: at, totalCount: 2 }, tables: [[]], rules: [{ 군: '육군', table: 0 }] }) + '\n');
+  }
   await writeFile(join(root, 'data/raw/d2/manifest.json'), JSON.stringify({ complete: true, totalCount: cacheTotal, pages: { 1: { fetchedAt: new Date(cacheAt).toISOString() } } }));
   return root;
 }
 
 // 실제 스크립트 대신: 같은 내용에 시각만 새로 쓰거나(change 없음), 내용을 바꾼다.
-function fakeRunner(root, { now, change = null, codes = [] } = {}) {
+function fakeRunner(root, { now, change = null, codes = [], scoring = 'ok' } = {}) {
   const calls = [];
   return async (_node, [script]) => {
     calls.push(script);
@@ -108,6 +112,10 @@ function fakeRunner(root, { now, change = null, codes = [] } = {}) {
       const j = JSON.parse(await readFile(join(root, 'data/join-report.json'), 'utf8'));
       j.sources[0] = s.meta;
       await writeFile(join(root, 'data/join-report.json'), JSON.stringify(j) + '\n');
+    } else if (script.endsWith('fetch-scoring.mjs')) {
+      if (scoring === 'fail') return 1;
+      await mkdir(join(root, 'data/scoring'), { recursive: true });
+      await writeFile(join(root, 'data/scoring/육군.json'), JSON.stringify({ meta: { fetchedAt: at, totalCount: 2 }, tables: [[]], rules: [{ 군: '육군', table: 0 }] }) + '\n');
     } else {
       const a = JSON.parse(await readFile(join(root, 'data/applicants.json'), 'utf8'));
       a.meta.fetchedAt = at;
@@ -280,4 +288,20 @@ test('watchdog checks CRON_SECRET when set and works without a feedback token', 
   const body = await (await handler(req('Bearer s'), { CRON_SECRET: 's' })).json();
   assert.equal(body.alert, 'no-token');
   assert.equal(body.healthy, false);
+});
+
+test('refresh adds the scoring copy, and a scoring failure is only a warning', async () => {
+  let root = await makeRoot({ withScoring: false });
+  const now = T0 + HOUR;
+  let result = await refresh({ root, key: 'k', now: () => now, fetchImpl: okFetch(3), runner: fakeRunner(root, { now }) });
+  assert.equal(result.scoring.changed, true);
+  assert.equal(result.commit, true);
+  assert.match(result.commitMessage, /배점·합격선 1·-개/);
+  assert.deepEqual(result.warnings, []);
+
+  root = await makeRoot({ withScoring: false });
+  result = await refresh({ root, key: 'k', now: () => now, fetchImpl: okFetch(3), runner: fakeRunner(root, { now, scoring: 'fail' }) });
+  assert.equal(result.scoring.changed, false);
+  assert.equal(result.commit, false);
+  assert.match(result.summary, /경고[\s\S]*fetch-scoring\.mjs 종료 코드 1/);
 });
