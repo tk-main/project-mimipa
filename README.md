@@ -90,7 +90,10 @@ node relay/dev-server.mjs
 node scripts/fetch-data.mjs --only=d1
 node scripts/fetch-data.mjs --only=d2
 node scripts/fetch-data.mjs --build-only   # 받은 캐시로 다시 만들기만
+node scripts/refresh-data.mjs              # 자동 갱신과 같은 과정(받기·비교·필요할 때만 파일 교체)
 ```
+
+운영에서는 GitHub Actions가 6시간마다 사본을 자동으로 확인·갱신하고, 멈추거나 실패하면 이슈로 알립니다. [데이터 수집의 '자동 갱신'](docs/05_데이터수집.md#자동-갱신-github-actions)을 보세요.
 
 ## 환경 변수
 
@@ -100,9 +103,10 @@ node scripts/fetch-data.mjs --build-only   # 받은 캐시로 다시 만들기�
 |---|---|---|
 | `LLM_API_KEY` | Gemini 대화형 답변(`api/answer.mjs`, `relay/`) | 미미가 정해진 답변만 합니다 |
 | `LLM_MODEL` | 사용할 Gemini 모델(선택) | `gemini-3.5-flash-lite` |
-| `DATA_GO_KR_KEY` | 접수현황 조회(`api/status.mjs`), 데이터 사본 갱신(`scripts/fetch-data.mjs`) | 상세 화면의 접수현황 대신 병무청 링크가 보입니다 |
+| `DATA_GO_KR_KEY` | 접수현황 조회(`api/status.mjs`), 데이터 사본 갱신(`scripts/fetch-data.mjs`). 자동 갱신용으로 **GitHub 저장소 Secrets에도** 같은 이름으로 넣습니다 | 상세 화면의 접수현황 대신 병무청 링크가 보입니다. Secrets에 없으면 자동 갱신이 실패 이슈를 엽니다 |
 | `FEEDBACK_GITHUB_TOKEN` | 의견 보내기와 미미 오류 기록(`api/feedback.mjs`). 받는 비공개 저장소의 이슈 쓰기 권한만 준 토큰 | 의견 보내기 버튼이 보이지 않고 기록도 남지 않습니다 |
 | `FEEDBACK_GITHUB_REPO` | 의견을 받을 저장소(선택) | `tk2026mainq/mimipa-feedback` |
+| `CRON_SECRET` | 자동 갱신 멈춤 감시(`api/data-watchdog.mjs`)를 Vercel 예약 실행만 부를 수 있게 함(선택, 권장) | 누구나 감시 주소를 부를 수 있습니다(같은 알림을 중복으로 열지는 않음) |
 
 ## 배포
 
