@@ -88,7 +88,8 @@ test('chart selections use compatible local rows and titles; invalid choices res
 });
 
 test('snapshot charts and source footers appear offline and after generation', async () => {
-  const load = path => readFile(new URL('../data/' + path, import.meta.url), 'utf8').then(JSON.parse);
+  // 실제 개수를 확인하므로 고정 사본을 쓴다(data/는 자동 갱신으로 바뀜).
+  const load = path => readFile(new URL('./fixtures/data-2026-11-30/' + path, import.meta.url), 'utf8').then(JSON.parse);
   const [d1, manifest, report] = await Promise.all(['specialties.json', 'eligibility/index.json', 'join-report.json'].map(load));
   const positions = createCatalog(d1, manifest, report);
   const ctx = { d1, manifest, positions, store: createDataStore(load) };

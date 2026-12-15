@@ -19,7 +19,9 @@ test('catalog joins only report-approved exact branch/code/name; missing/stale r
     assert.equal(p.군, p.specialty.군); assert.equal(p.특기코드, p.specialty.특기코드); assert.equal(p.특기명, p.specialty.특기명);
     assert(report.branches[p.군].matches.some(m => m.code === p.특기코드 && m.name === p.특기명 && m.recruitments.includes(p.모집구분)));
   }
-  assert.equal(new Set(positions.filter(p => p.specialty).map(p => JSON.stringify([p.군, p.특기코드, p.특기명]))).size, 273);
+  // 결합 보고서가 센 '코드·이름 동시 일치' 수와 카탈로그가 실제로 붙인 수가 같아야 한다(값은 자료 갱신마다 바뀜).
+  assert.equal(new Set(positions.filter(p => p.specialty).map(p => JSON.stringify([p.군, p.특기코드, p.특기명]))).size, report.total.codeAndName);
+  assert(report.total.codeAndName > 0);
   assert(createCatalog(d1, manifest, {}).every(p => !p.specialty));
   assert(createCatalog(d1, manifest, { ...report, sources: [{ ...d1.meta, fetchedAt: 'stale' }, manifest.meta] }).every(p => !p.specialty));
   const fixture = { ...manifest, branches: { 육군: { specialties: [['wrong-code', d1.specialties[0].특기명], [d1.specialties[0].특기코드, 'wrong-name']] } } };

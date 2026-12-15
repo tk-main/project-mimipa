@@ -44,6 +44,8 @@ test('order is joined first, exact direct before indirect, then unique linked na
 });
 
 test('real computer engineering search keeps all 83 candidates and consistent group/toggle counts', async () => {
+  // 실제 개수를 확인하므로 고정 사본을 쓴다(data/는 자동 갱신으로 바뀜).
+  const read = path => readFile(new URL(`./fixtures/data-2026-11-30/${path}`, import.meta.url), 'utf8').then(JSON.parse);
   const [d1, manifest, report] = await Promise.all(['specialties.json', 'eligibility/index.json', 'join-report.json'].map(read));
   const selected = [{ name: '컴퓨터공학', type: '전공' }];
   const rows = await createDataStore(read).lookup(manifest, '육군', selected[0]);
