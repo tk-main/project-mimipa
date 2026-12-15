@@ -7,6 +7,8 @@ import { findBranches, findNamedSlots } from './advice.js';
 import { pages } from './advice-answers.js';
 import { buildProfileInsight, profileLabel, branchText } from './insight.js';
 import { STATUS_SOURCE, STATUS_PAGE, formatStatusDate, formatStatusMonth, getStatusPhase, latestStatusRounds } from './status.js';
+import { SCORING_PAGES, CUTLINE_NOTE, findScoring, findCutlines, groupScoring, qualificationScore, recentCutlineRounds } from './scoring.js';
+import { BRANCH_GUIDE } from './scoring-view.js';
 
 const norm = text => String(text ?? '').normalize('NFC').toLocaleLowerCase('ko').replace(/[\s·・‧ㆍ\-_()（）\[\]{}.,/]/g, '');
 const hasDigit = text => /\p{N}/u.test(String(text));
@@ -17,7 +19,7 @@ const PHYSICAL_FLAGS = /^(디스크관절이상|문신|수전증|수지강직|�
 const GUIDES = {
   업무설명: [pages.duties, FALLBACK.work],
   제출서류: [pages.guide, '이 앱에는 제출서류 사본이 없어요. 모집안내에서 군과 모집분야를 골라 구비서류를 확인해야 해요.'],
-  '배점·합격점수': [pages.scoring, '이 앱에는 배점이나 지난 합격점수 사본이 없고, 점수나 합격 가능성은 안내하지 않아요. 공식 배점기준과 지난회차 합격점수 게시판에서 확인해야 해요.'],
+  '배점·합격점수': [pages.scoring, "군사특기별 공식 배점표와 육군 기술행정병 지난 1차 합격선은 get_specialty_details의 '배점·합격선' 주제로 가져올 수 있어요. 점수로 합격 가능성은 안내하지 않아요. 가산점·최신 규칙은 공식 배점기준과 지난회차 합격점수 게시판에서 확인해야 해요."],
   신체등급기준: [pages.physical, '이 앱은 개인의 신체등급을 판단하지 않아요. 병무청 신체등급 판정기준에서 확인해야 해요.'],
   모집계획: [pages.plan, '현재 접수 중인지와 이번 달 모집 일정은 병무청 이달의 모집계획에서 확인해야 해요.'],
   지원절차: [pages.guide, '지원 절차는 병무청 모집안내·지원절차에서 확인해야 해요.'],
@@ -192,6 +194,65 @@ export function createAgentTools(context, catalog) {
     };
   }
 
+  // 내 프로필(전공·자격·면허)과 이 군사특기의 공식 연결. 프로필이 비었으면 빈 배열.
+  async function profileLinks(p) {
+    const selected = (context.profile?.()?.selected ?? []).filter(s => s.type === '자격' || s.type === '면허');
+    if (!selected.length || p.eligibility === false) return [];
+    const rows = (await Promise.all(selected.map(item => store.lookup(manifest, p.군, item).catch(() => [])))).flat();
+    return matchPositions(positions, { branch: p.군, selected }, rows).find(r => r.position.id === p.id)?.links ?? [];
+  }
+
+  // 배점(D6)·육군 합격선(F1) 사본에서 원문 숫자만 꺼낸다. 비교·판정은 하지 않는다.
+  async function scoring(p) {
+    const [scoringData, cutlineData] = await Promise.all([store.get(`scoring/${p.군}.json`).catch(() => null), store.get('cutlines.json').catch(() => null)]);
+    const t = title(p);
+    const out = {};
+    const rule = findScoring(scoringData, p);
+    const [guideUrl, guideLabel] = BRANCH_GUIDE[p.군] ?? [pages.scoring[0], pages.scoring[1]];
+    links.set(guideUrl, guideLabel);
+    if (rule) {
+      const meta = scoringData.meta;
+      const groups = groupScoring(rule);
+      out['배점 기준'] = {
+        '자료 내 회차': value(`${t} · 배점 기준 회차`, `${rule.년도}년 ${rule.회차}회차`, meta),
+        항목별: groups.filter(g => g.main && !g.retired).map(g => ({ 구분: name(g.구분), 칸: g.rows.slice(0, 30).map(r => {
+          const cell = { 항목: name(r.상세) };
+          if (r.등급) cell.등급 = name(r.등급);
+          if (r.직접 === r.간접 || !r.간접) cell.점수 = value(`${t} · ${g.구분} ${r.상세} ${r.등급} 점수`.replace(/\s+/g, ' '), `${r.직접}점`, meta);
+          else {
+            cell['직접 관련 점수'] = value(`${t} · ${g.구분} ${r.상세} ${r.등급} 직접 관련`.replace(/\s+/g, ' '), `${r.직접}점`, meta);
+            cell['간접 관련 점수'] = value(`${t} · ${g.구분} ${r.상세} ${r.등급} 간접 관련`.replace(/\s+/g, ' '), `${r.간접}점`, meta);
+          }
+          return cell;
+        }) })),
+      };
+      const folded = groups.filter(g => !g.main && !g.retired).map(g => g.구분);
+      if (folded.length) out['배점 기준']['따로 쓰이는 표(내용 생략)'] = folded.map(name);
+      const retired = groups.filter(g => g.retired);
+      if (retired.length) out['배점 기준']['지금은 쓰지 않는 항목'] = retired.map(g => `${g.구분}: ${g.retired}`);
+      const best = qualificationScore(rule, await profileLinks(p));
+      if (best) {
+        name(best.name);
+        out['내 프로필로 찾은 자격 칸'] = { 이름: best.name, 관련: `${best.relation} 관련`, 등급: best.grade,
+          점수: value(`${t} · 내 프로필 ${best.name} ${best.구분} 배점`, `${best.score}점`, meta),
+          설명: '공식 배점표에서 내 자격의 연결·등급 칸을 읽은 값이에요. 여러 자격은 합산하지 않고 가장 높은 하나만 세요. 전공·가산점은 들어 있지 않아요.' };
+      }
+      if (groups.some(g => g.구분 === '전공')) out['전공 점수 안내'] = '전공 점수는 학교·학년에 따라 달라요. 군사특기 상세 화면의 선발 배점 칸에서 학교·학년을 고르면 내 칸을 볼 수 있다고 안내하세요.';
+    } else out['배점 기준'] = '이 군사특기의 공식 배점표 사본은 아직 없어요. 병무청 안내에서 확인해야 해요.';
+    const cut = findCutlines(cutlineData, p);
+    if (cut) {
+      const meta = cutlineData.meta;
+      links.set(SCORING_PAGES.cutlines, '병무청 지난회차 합격점수');
+      out['지난 1차 합격선(육군 기술행정병)'] = recentCutlineRounds(cut, 3).map(r => ({
+        회차: value(`${t} · 합격선 회차`, `${r.년도}년 ${r.회차}회차`, meta),
+        입영부대별: r.rows.slice(0, 6).map(x => ({ 입영부대: name(x.입영부대), 합격선: value(`${t} · ${r.년도}년 ${r.회차}회차 ${x.입영부대} 1차 합격선`, `${x.점수}점`, meta) })),
+      }));
+      out['합격선 주의'] = CUTLINE_NOTE;
+    } else if (p.군 === '육군') out['지난 1차 합격선'] = '이 군사특기와 이름·코드가 정확히 같은 합격선 자료가 없어요.';
+    out.주의 = '공식 숫자만 전하세요. 내 점수와 합격선을 견줘 합격·불합격, 높다·낮다, 가능성을 말하지 마세요. 가산점과 최신 규칙은 해당 회차 병무청 공고에서 확인하라고 하세요.';
+    return out;
+  }
+
   function summary(p) {
     if (!p.specialty) return { 안내: FALLBACK.unjoinedNote };
     const s = schedule(p), sel = selection(p);
@@ -226,20 +287,21 @@ export function createAgentTools(context, catalog) {
   }
 
   async function details({ refs: ids = [], topics = [] } = {}) {
-    const wanted = (Array.isArray(topics) && topics.length ? topics : ['일정', '선발조건']).slice(0, 5);
+    const wanted = (Array.isArray(topics) && topics.length ? topics : ['일정', '선발조건']).slice(0, 6);
     const list = (Array.isArray(ids) ? ids : [ids]).slice(0, 4);
     const out = [];
     for (const id of list) {
       const p = refs.get(String(id));
       if (!p) { out.push({ ref: id, 오류: '모르는 ref예요. search_specialties로 먼저 찾으세요.' }); continue; }
       const entry = brief(p);
-      if (!p.specialty && wanted.some(t => t !== '전공자격' && t !== '접수현황')) entry.안내 = FALLBACK.unjoinedNote;
+      if (!p.specialty && wanted.some(t => !['전공자격', '접수현황', '배점·합격선'].includes(t))) entry.안내 = FALLBACK.unjoinedNote;
       for (const topic of wanted) {
         if (topic === '일정') entry.일정 = schedule(p);
         else if (topic === '선발조건') entry.선발조건 = selection(p);
         else if (topic === '신체조건') entry.신체조건 = physical(p);
         else if (topic === '전공자격') entry.전공자격 = await qualifications(p).catch(() => '지금 불러오지 못했어요');
         else if (topic === '접수현황') entry.접수현황 = await status(p).catch(() => '지금 불러오지 못했어요');
+        else if (topic === '배점·합격선') entry['배점·합격선'] = await scoring(p).catch(() => '지금 불러오지 못했어요');
       }
       out.push(entry);
     }

@@ -1,6 +1,7 @@
 import { ALL_BRANCHES, BRANCH_CHOICES, branchesOf, branchPhrase, FALLBACK, createCatalog, createProfileQueries, filterCandidates, recruitmentGroups, branchGroups, searchNames, enterSuggestion, selectionKey, blendSimilarity, normalizeCompare, toggleCompare, COMPARE_LIMIT } from './logic.js';
 import { createDataStore } from './data.js';
 import { withApplicants } from './applicants.js';
+import { scoringMarkup, MAJOR_KEY } from './scoring-view.js';
 import { PROFILES_KEY, LEGACY_PROFILE_KEY, PROFILE_LIMIT, PROFILE_NAME_MAX, DEFAULT_PROFILE_NAME, DEFAULT_BRANCH, emptyStore, readStore, activeProfile, legacyValue, addProfile, switchProfile, renameProfile, removeProfile, updateActive } from './profiles.js';
 import { STATUS_SOURCE, STATUS_PAGE, COUNT_FIELDS, getStatusPhase, formatStatusDate, formatStatusMonth } from './status.js';
 import { createSimilarityClient } from './ai.js';
@@ -341,6 +342,29 @@ function updateEvidence(branch) {
     const p = positions.find(position => position.id === slot.dataset.profileEvidence);
     if (p.군 === branch) slot.innerHTML = profileEvidence(p, location.hash.startsWith('#/position/'));
   }
+  // 상세 화면의 배점 칸도 '내 프로필로 찾은 칸'을 새 연결로 다시 그린다.
+  const scoringPanel = main.querySelector('#scoring-content[data-ready]');
+  const shown = scoringPanel && positions.find(position => position.id === scoringPanel.dataset.position);
+  if (shown?.군 === branch) fillScoring(scoringPanel, shown);
+}
+// 배점(D6)·육군 합격선(F1) 사본. 상세 화면을 처음 열 때 한 번 받는다. 하나가 없어도 다른 하나는 보여 준다.
+async function loadScoring(branch) {
+  const [scoring, cutlines] = await Promise.all([store.get(`scoring/${branch}.json`).catch(() => null), store.get('cutlines.json').catch(() => null)]);
+  return { scoring, cutlines };
+}
+const readMajor = () => { try { return localStorage.getItem(MAJOR_KEY) ?? ''; } catch { return ''; } };
+function profileLinksFor(p) {
+  if (!conditions.selected.length) return [];
+  const query = profileQueries.get(p.군, conditions.selected);
+  if (query.status === 'loading') return null;
+  return query.results?.find(result => result.position.id === p.id)?.links ?? [];
+}
+async function fillScoring(panel, position) {
+  const route = location.hash;
+  const data = await loadScoring(position.군);
+  if (!panel.isConnected || location.hash !== route) return;
+  panel.innerHTML = scoringMarkup(position, data, profileLinksFor(position), conditions.selected.length > 0, readMajor());
+  panel.dataset.ready = '';
 }
 const statusRequests = new Map();
 function loadStatus(position) {
@@ -393,7 +417,7 @@ async function fillStatus(panel, position) {
   if (panel.isConnected && location.hash === route) panel.innerHTML = statusMarkup(data);
 }
 function renderDetail(p) {
-  // 읽는 순서: 무슨 군사특기인지(하는 일) → 한눈에 보기 → 모집구분·연결 근거·일정 → 접수현황 → (접힌) 조건 원문
+  // 읽는 순서: 무슨 군사특기인지(하는 일) → 한눈에 보기 → 모집구분·연결 근거·일정 → 접수현황 → 배점·지난 합격선 → (접힌) 조건 원문
   const entries = Object.entries(p.specialty?.조건 ?? {});
   const filled = entries.filter(([, values]) => hasConditionValue(values));
   const blank = entries.filter(([, values]) => !hasConditionValue(values)).map(([name]) => name);
@@ -402,6 +426,7 @@ function renderDetail(p) {
     <div class="detail-grid"><section class="panel detail-panel"><h2>모집구분</h2>${recruitment(p, d1.meta, manifest.meta)}<h2>내 프로필과의 연결 근거</h2>${evidenceSlot(p, true)}</section>
     <section class="panel detail-panel"><h2>모집일정 · 자료 내 최신 회차</h2><h3>접수기간 <span class="optional">한국시간</span></h3>${schedule(p, d1.meta, '접수', false)}<h3>입영시기 <span class="optional">월 단위</span></h3>${schedule(p, d1.meta, '입영', false)}${official(URLS.plan, '현재 모집계획 확인')}</section>
     <section class="panel detail-panel full-width"><h2>최근 접수현황 <span class="optional">병무청 자료</span></h2><div id="status-content" aria-live="polite"><p>접수현황을 불러오는 중입니다.</p></div></section>
+    <section class="panel detail-panel full-width scoring-panel"><h2>선발 배점 · 지난 합격선 <span class="optional">병무청 자료</span></h2><div id="scoring-content" data-position="${escape(p.id)}" aria-live="polite"><p>배점 자료를 불러오는 중입니다.</p></div></section>
     <details class="panel detail-panel full-width detail-raw"><summary><span class="detail-raw-title">모집 조건 원문 보기</span><span class="meta">${entries.length ? `병무청 자료 그대로 · 값이 있는 항목 ${filled.length}개${blank.length ? ` · 빈 항목 ${blank.length}개` : ''}` : '이 군사특기는 모집 조건 자료가 없어요'}</span></summary>
       ${filled.length || !entries.length ? rawConditions(p, d1.meta, entries.length ? filled : undefined) : ''}${blank.length ? `<p class="hint detail-raw-blank"><strong>자료에 값이 없는 항목</strong> ${blank.map(escape).join(', ')}. 기준이 없다는 뜻인지는 자료에 나와 있지 않으니 모집 공고에서 확인해 주세요.</p>` : ''}</details></div>${caution()}`;
 }
@@ -445,7 +470,7 @@ function render(focus = true) {
     let id; try { id = decodeURIComponent(location.hash.slice('#/position/'.length)); } catch { /* invalid URL */ }
     const p = positions.find(p => p.id === id);
     main.innerHTML = p ? renderDetail(p) : notFound();
-    if (p) fillStatus(main.querySelector('#status-content'), p);
+    if (p) { fillStatus(main.querySelector('#status-content'), p); fillScoring(main.querySelector('#scoring-content'), p); }
   } else main.innerHTML = notFound();
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   updateCompare();
@@ -526,6 +551,13 @@ main.addEventListener('change', event => {
   else if (name === 'joinedOnly') { conditions.joinedOnly = checked; render(false); announce(document.querySelector('#result-count').textContent); }
   else if (name === 'aiEnabled') { conditions.aiEnabled = checked; clearAI(); }
   else if (name === 'profileSelect') switchToProfile(value);
+  else if (event.target.matches('[data-scoring-major]')) {
+    // 고른 학교·학년은 이 브라우저에만 남긴다(서버로 보내지 않음). 다시 그린 뒤 같은 칸에 초점을 둔다.
+    try { value ? localStorage.setItem(MAJOR_KEY, value) : localStorage.removeItem(MAJOR_KEY); } catch { /* 저장 못 해도 이번 화면엔 반영 */ }
+    const panel = main.querySelector('#scoring-content');
+    const shown = panel && positions.find(position => position.id === panel.dataset.position);
+    if (shown) fillScoring(panel, shown).then(() => panel.querySelector('[data-scoring-major]')?.focus());
+  }
 });
 main.addEventListener('toggle', event => {
   if (event.target.matches('.unjoined-group')) unjoinedOpen = event.target.open;

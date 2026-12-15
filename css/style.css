@@ -1089,3 +1089,23 @@ body:not([data-branch]) .invite-mimi [data-hat="base"], body[data-branch="base"]
 .card-title + .segmented + .branch-note { margin: -.85rem 0 1.3rem; }
 .list-filters fieldset + fieldset { margin-top: 1rem; }
 .condition-bar dd small { font-weight: 500; color: var(--muted, #5b6680); margin-left: .25rem; }
+
+/* 선발 배점 · 지난 합격선 (군사특기 상세) */
+.scoring-panel h3 { margin: 1.25rem 0 .6rem; }
+.scoring-panel h3:first-child { margin-top: 0; }
+.scoring-panel h4 { margin: 1rem 0 .4rem; font-size: 1rem; }
+.scoring-table th, .scoring-table td, .cutline-table th, .cutline-table td { padding: .6rem .75rem; }
+.scoring-table td, .cutline-table td { font-variant-numeric: tabular-nums; }
+.cutline-table th[scope="row"] { white-space: nowrap; }
+.scoring-mine { margin: .25rem 0 1rem; padding: .75rem .9rem; background: var(--green-soft); border-radius: .6rem; }
+.scoring-retired { margin: 1rem 0; }
+.scoring-retired summary { cursor: pointer; color: var(--muted); }
+.scoring-principle { margin-top: 1.25rem; }
+.scoring-mine ul { margin: .35rem 0; padding-left: 1.2rem; }
+.scoring-mine p { margin: .25rem 0; }
+.scoring-mine .hint { margin: .5rem 0 0; }
+.scoring-major { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .6rem 0 .2rem; font-weight: 600; }
+.scoring-major select { min-height: 2.5rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .5rem; background: white; font: inherit; max-width: 100%; }
+.scoring-full { margin: .75rem 0; }
+.scoring-full summary { cursor: pointer; font-weight: 700; }
+.scoring-caution { margin: .25rem 0 .75rem; padding: .65rem .85rem; border-left: 4px solid #eed59d; background: #fff8e8; border-radius: .4rem; color: #5c4313; }
