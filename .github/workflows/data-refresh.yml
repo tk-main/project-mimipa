@@ -1,0 +1,193 @@
+# 병무청 자료 자동 갱신. 구조·대처법: docs/05_데이터수집.md의 '자동 갱신'.
+# - 6시간마다(한국시간 05:17·11:17·17:17·23:17) D1·D2·D3를 확인하고, 바뀌었으면 검사(npm test) 뒤 main에 커밋한다 → Vercel이 배포.
+# - 변화가 너무 크면 main에 넣지 않고 data-refresh/… 브랜치와 '자료 변경 검토 필요' 이슈로 사람에게 넘긴다.
+# - 실패하면 '자료 자동 갱신 실패' 이슈를 열고(GitHub 메일 알림도 감), 다음에 성공하면 닫는다.
+# - 예약 작업 자체가 멈추는 경우는 Vercel의 /api/data-watchdog가 하루 1번 따로 확인한다.
+# - 저장소 변수 DATA_REFRESH_MODE로 동작을 바꾼다: auto(기본) | review(항상 사람 검토) | dry-run(확인만) | off(일시정지).
+name: 자료 자동 갱신
+
+on:
+  schedule:
+    - cron: '17 2,8,14,20 * * *' # UTC. 정각은 GitHub가 붐벼 늦거나 건너뛸 수 있어 17분에 돈다.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'auto: 작은 변화는 main에 바로 / review: 항상 브랜치+이슈 / dry-run: 확인만'
+        type: choice
+        options: [auto, review, dry-run]
+        default: auto
+      force_d2:
+        description: 'D2(약 138만 행)를 통째로 다시 받기'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/data-refresh.yml
+      - scripts/refresh-*.mjs
+      - scripts/fetch-*.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-refresh-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  # PR에서는 아무것도 바꾸지 않고, GitHub Actions에서 공공데이터포털에 닿는지만 확인한다.
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 공공데이터포털 연결 확인
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/refresh-data.mjs --probe
+
+  refresh:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 실행 방식 정하기
+        id: mode
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          VAR_MODE: ${{ vars.DATA_REFRESH_MODE }}
+        run: |
+          mode="${INPUT_MODE:-${VAR_MODE:-auto}}"
+          case "$mode" in auto|review|dry-run|off) ;; *) echo "::error::알 수 없는 DATA_REFRESH_MODE: $mode"; exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "실행 방식: **$mode**" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$mode" = off ]; then echo "DATA_REFRESH_MODE=off: 일시정지 중이라 아무것도 하지 않습니다." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.mode.outputs.mode != 'off'
+        with:
+          node-version: 22
+
+      - name: 받아 둔 D2 원본 불러오기
+        if: steps.mode.outputs.mode != 'off'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/d2
+          key: d2-raw-${{ github.run_id }}
+          restore-keys: d2-raw-
+
+      - name: 키 준비
+        id: key
+        if: steps.mode.outputs.mode != 'off'
+        env:
+          KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::저장소 Settings → Secrets and variables → Actions에 DATA_GO_KR_KEY가 없습니다"; exit 1; fi
+          umask 077
+          printf 'DATA_GO_KR_KEY=%s\n' "$KEY" > .env
+
+      - name: 병무청 자료 받기·비교
+        id: refresh
+        if: steps.mode.outputs.mode != 'off'
+        env:
+          FORCE_D2: ${{ inputs.force_d2 && '--force-d2' || '' }}
+        run: |
+          node scripts/refresh-data.mjs --result="$RUNNER_TEMP/refresh-result.json" $FORCE_D2
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const out = [`commit=${r.commit}`, `changed=${r.contentChanged}`, `large=${r.large.length > 0}`, `cache=${r.d2.cacheUpdated}`];
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, "\n" + r.summary + "\n");
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/commit-message.txt", r.commitMessage);
+          ' "$RUNNER_TEMP/refresh-result.json"
+
+      # 새로 받았으면 저장한다. 중간에 실패해도 받은 쪽까지 저장해 다음 실행이 이어받게 한다.
+      - name: 새로 받은 D2 원본 저장
+        if: always() && hashFiles('data/raw/d2/manifest.json') != '' && (steps.refresh.outputs.cache == 'true' || steps.refresh.outcome == 'failure')
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/d2
+          key: d2-raw-${{ github.run_id }}
+
+      - name: 검사 (npm test)
+        id: test
+        if: steps.refresh.outputs.commit == 'true'
+        run: npm test
+
+      - name: main에 반영
+        id: push
+        if: steps.refresh.outputs.commit == 'true' && steps.mode.outputs.mode == 'auto' && steps.refresh.outputs.large != 'true'
+        env:
+          # Vercel이 봇 커밋 배포를 막으면 저장소 변수로 커밋 작성자를 바꿀 수 있다(docs/05 참고).
+          GIT_NAME: ${{ vars.DATA_REFRESH_GIT_NAME }}
+          GIT_EMAIL: ${{ vars.DATA_REFRESH_GIT_EMAIL }}
+        run: |
+          git config user.name "${GIT_NAME:-github-actions[bot]}"
+          git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json
+          git commit -q -F "$RUNNER_TEMP/commit-message.txt"
+          for attempt in 1 2 3; do
+            if git fetch -q origin main && git rebase -q origin/main; then
+              git push -q origin HEAD:main && exit 0
+            else
+              git rebase --abort 2>/dev/null || true
+            fi
+            echo "main 반영 재시도 $attempt/3"; sleep 15
+          done
+          echo "::error::main에 반영하지 못했습니다(다른 커밋과 충돌했거나 main이 보호됨)"; exit 1
+
+      - name: 사람 검토용 브랜치·이슈
+        id: review
+        if: steps.refresh.outputs.changed == 'true' && steps.mode.outputs.mode != 'dry-run' && (steps.mode.outputs.mode == 'review' || steps.refresh.outputs.large == 'true')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          branch="data-refresh/$(TZ=Asia/Seoul date +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branch"
+          git add data/specialties.json data/join-report.json data/eligibility data/applicants.json
+          git commit -q -F "$RUNNER_TEMP/commit-message.txt"
+          git push -q origin "$branch"
+          node scripts/refresh-notify.mjs review --result="$RUNNER_TEMP/refresh-result.json" --branch="$branch"
+
+      - name: 실패 알림
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          S_MODE: ${{ steps.mode.outcome }}
+          S_KEY: ${{ steps.key.outcome }}
+          S_REFRESH: ${{ steps.refresh.outcome }}
+          S_TEST: ${{ steps.test.outcome }}
+          S_PUSH: ${{ steps.push.outcome }}
+          S_REVIEW: ${{ steps.review.outcome }}
+        run: |
+          step="기타(실행 기록 확인)"
+          [ "$S_REVIEW" = failure ] && step="사람 검토용 브랜치·이슈"
+          [ "$S_PUSH" = failure ] && step="main에 반영"
+          [ "$S_TEST" = failure ] && step="검사 (npm test)"
+          [ "$S_REFRESH" = failure ] && step="병무청 자료 받기·비교"
+          [ "$S_KEY" = failure ] && step="키 준비 (Secrets의 DATA_GO_KR_KEY 없음)"
+          [ "$S_MODE" = failure ] && step="실행 방식 정하기 (DATA_REFRESH_MODE 값 확인)"
+          node scripts/refresh-notify.mjs failure --step="$step"
+
+      - name: 실패 이슈 닫기
+        if: success() && steps.mode.outputs.mode != 'off'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/refresh-notify.mjs success
+
+      - name: 키 파일 지우기
+        if: always()
+        run: rm -f .env

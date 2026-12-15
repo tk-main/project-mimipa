@@ -3,8 +3,10 @@
   "functions": {
     "api/answer.mjs": { "maxDuration": 15 },
     "api/status.mjs": { "maxDuration": 60 },
-    "api/feedback.mjs": { "maxDuration": 30 }
+    "api/feedback.mjs": { "maxDuration": 30 },
+    "api/data-watchdog.mjs": { "maxDuration": 30 }
   },
+  "crons": [{ "path": "/api/data-watchdog", "schedule": "7 0 * * *" }],
   "rewrites": [{ "source": "/feedback", "destination": "/index.html" }],
   "headers": [
     { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] },
