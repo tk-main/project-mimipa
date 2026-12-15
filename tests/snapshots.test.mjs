@@ -42,7 +42,9 @@ test('all published chunks stay <=300KB; all indexed names resolve once and all 
     assert.equal(indexed, names.size);
     await assert.rejects(access(new URL(`data/eligibility/${branch}.json`, root)));
   }
-  assert.equal(pairCount, 508);
+  const report = await read('data/join-report.json');
+  assert.equal(pairCount, report.total.d2Pairs); // 결합 보고서의 D2 특기 쌍 수와 같아야 한다(값은 자료 갱신마다 바뀜).
+  assert(pairCount > 0);
   await assert.rejects(access(new URL('data/eligibility.json', root)));
 });
 
@@ -72,7 +74,7 @@ test('when local raw cache exists, every D2 row agrees with chunks and no extra 
       expected.get(nameKey).add(edge); count++;
     }
   });
-  assert.equal(count, 1384743); assert.deepEqual(meta, manifest.meta);
+  assert.equal(count, manifest.meta.totalCount); assert.deepEqual(meta, manifest.meta);
   for (const [key, chunk] of chunks) for (const [name, setId] of Object.entries(chunk.details)) {
     const branch = key.split('/')[0];
     assert.equal(expected.get(JSON.stringify([branch, name])).size, chunk.detailSets[setId].length);
