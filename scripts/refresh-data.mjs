@@ -1,7 +1,7 @@
 // 병무청 자료 자동 갱신. GitHub Actions(.github/workflows/data-refresh.yml)가 6시간마다 실행한다. 사람이 맥에서 돌려도 된다.
 //   node scripts/refresh-data.mjs --probe               D1·D2·D3에 한 행씩 요청해 연결과 전체 건수만 확인(키가 없으면 연결만)
 //   node scripts/refresh-data.mjs [--force-d2] [--result=파일]
-//     1) D2 전체 건수를 1번 확인해 D2를 통째로 다시 받을지 정한다(건수 변화·캐시 없음·7일 경과·--force-d2).
+//     1) D2 전체 건수를 1번 확인해(포털에 닿지 않으면 30·90·180초 뒤 다시 시도) D2를 통째로 다시 받을지 정한다(건수 변화·캐시 없음·7일 경과·--force-d2).
 //     2) D1은 매번 통째로 다시 받고, D2는 새로 받거나 받아 둔 캐시로 다시 만든다(scripts/fetch-data.mjs).
 //     3) D3 접수현황으로 정렬용 접수 인원 사본을 다시 만든다(scripts/fetch-status-snapshot.mjs).
 //     4) 선발 배점 기준(D6)·육군 합격선(F1) 사본을 다시 만든다(scripts/fetch-scoring.mjs). 실패해도 경고만 남기고 예전 사본을 둔다.
@@ -75,12 +75,40 @@ export async function probeOne(endpoint, key, { fetchImpl = fetch, timeoutMs = 6
   return { http: response.status, ms: Date.now() - started, ...header, sample: header.resultCode ? undefined : body.slice(0, 120) };
 }
 
+// 연결 자체가 안 될 때(포털 순간 장애·연결 시간 초과·HTTP 5xx)만 잠시 뒤 다시 시도한다.
+// 키 오류처럼 포털이 정상적으로 답한 실패는 바로 돌려준다(기다려도 안 풀림).
+export const PROBE_RETRY_DELAYS_MS = [30_000, 90_000, 180_000]; // 최대 약 5분 기다림
+const wait = ms => new Promise(done => setTimeout(done, ms));
+
+export function fetchErrorText(e) {
+  if (e?.name === 'TimeoutError') return '시간 초과';
+  const cause = e?.cause?.code ?? e?.cause?.name; // Node fetch는 'fetch failed'만 주고 진짜 이유는 cause에 있다.
+  return cause && !String(e.message).includes(cause) ? `${e.message} (${cause})` : String(e?.message ?? e);
+}
+
+export async function probeWithRetry(endpoint, key, { fetchImpl = fetch, sleep = wait, delays = PROBE_RETRY_DELAYS_MS, log = console.log } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    let problem;
+    try {
+      const probe = await probeOne(endpoint, key, { fetchImpl });
+      if (probe.http < 500) return probe;
+      problem = `HTTP ${probe.http}`;
+      if (attempt >= delays.length) return probe;
+    } catch (e) {
+      problem = fetchErrorText(e);
+      if (attempt >= delays.length) throw new Error(`공공데이터포털에 닿지 못함(${attempt + 1}번 시도): ${problem}`);
+    }
+    log(`공공데이터포털 연결 실패(${problem}). ${delays[attempt] / 1000}초 뒤 다시 시도 ${attempt + 1}/${delays.length}`);
+    await sleep(delays[attempt]);
+  }
+}
+
 export async function probeAll(key, options = {}) {
   const redact = makeRedactor(key);
   const results = {};
   for (const [id, endpoint] of Object.entries(ENDPOINTS)) {
     try { results[id] = await probeOne(endpoint, key, options); }
-    catch (e) { results[id] = { reachable: false, error: redact(e.name === 'TimeoutError' ? '시간 초과' : e.message) }; }
+    catch (e) { results[id] = { reachable: false, error: redact(fetchErrorText(e)) }; }
     results[id].reachable ??= true;
     if (results[id].sample) results[id].sample = redact(results[id].sample);
   }
@@ -267,7 +295,7 @@ export function commitMessage(result) {
 }
 
 // ---------- 갱신 실행 ----------
-export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.now, fetchImpl = fetch, runner = run } = {}) {
+export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.now, fetchImpl = fetch, runner = run, sleep = wait } = {}) {
   if (!key) throw new Error('DATA_GO_KR_KEY가 없습니다(환경 변수 또는 .env)');
   const redact = makeRedactor(key);
   const official = { paths: OFFICIAL, ...(await readGroup(root, OFFICIAL)) };
@@ -277,7 +305,7 @@ export async function refresh({ root = ROOT, key, forceD2 = false, now = Date.no
 
   let probeTotal;
   try {
-    const probe = await probeOne(ENDPOINTS.D2, key, { fetchImpl });
+    const probe = await probeWithRetry(ENDPOINTS.D2, key, { fetchImpl, sleep });
     if (probe.resultCode !== '00' || probe.totalCount === null) throw new Error(`D2 건수 확인 실패: HTTP ${probe.http}, ${probe.error ?? probe.resultCode ?? '응답 형식 다름'}`);
     probeTotal = probe.totalCount;
   } catch (e) { throw new Error(redact(e.message)); }

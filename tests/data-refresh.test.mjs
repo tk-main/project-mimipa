@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  contentOf, decideD2, roundsMissingInD1, largeChanges, readHeader, refresh, D2_MAX_AGE_MS, RECHECK_COMMIT_MS, probeAll,
+  contentOf, decideD2, roundsMissingInD1, largeChanges, readHeader, refresh, D2_MAX_AGE_MS, RECHECK_COMMIT_MS, probeAll, probeWithRetry, PROBE_RETRY_DELAYS_MS,
 } from '../scripts/refresh-data.mjs';
 import { createGitHub, main as notify, FAILURE_TITLE, REVIEW_TITLE } from '../scripts/refresh-notify.mjs';
 import { createWatchdog, WATCH_TITLE, MAX_SILENCE_MS } from '../api/data-watchdog.mjs';
@@ -182,6 +182,32 @@ test('refresh fails clearly without a key, on API errors, and on script failures
   const denied = async () => new Response('<OpenAPI_ServiceResponse><cmmMsgHeader><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></cmmMsgHeader></OpenAPI_ServiceResponse>');
   await assert.rejects(refresh({ root, key: 'k', fetchImpl: denied, runner: async () => 0 }), /SERVICE_KEY_IS_NOT_REGISTERED_ERROR/);
   await assert.rejects(refresh({ root, key: 'k', now: () => T0, fetchImpl: okFetch(3), runner: async () => 1 }), /fetch-data\.mjs 실패/);
+});
+
+test('the first portal check waits and retries when the portal cannot be reached', async () => {
+  const offline = () => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) });
+  // 두 번 연결 실패 뒤 성공 → 갱신은 그대로 진행
+  let calls = 0;
+  const flaky = async () => { calls++; if (calls <= 2) throw offline(); return new Response(xml(3), { status: 200 }); };
+  const waits = [];
+  const probe = await probeWithRetry('https://example.test/d2', 'k', { fetchImpl: flaky, sleep: async ms => { waits.push(ms); }, log: () => {} });
+  assert.equal(probe.totalCount, 3);
+  assert.deepEqual(waits, PROBE_RETRY_DELAYS_MS.slice(0, 2));
+  // HTTP 5xx도 다시 시도
+  let hits = 0;
+  const busy = async () => (++hits === 1 ? new Response('busy', { status: 503 }) : new Response(xml(5), { status: 200 }));
+  assert.equal((await probeWithRetry('https://example.test/d2', 'k', { fetchImpl: busy, sleep: async () => {}, log: () => {} })).totalCount, 5);
+  // 끝내 안 되면 '닿지 못함'과 진짜 이유(cause)를 남긴다
+  const root = await makeRoot();
+  await assert.rejects(
+    refresh({ root, key: 'k', fetchImpl: async () => { throw offline(); }, sleep: async () => {}, runner: async () => 0 }),
+    /공공데이터포털에 닿지 못함\(4번 시도\): fetch failed \(UND_ERR_CONNECT_TIMEOUT\)/,
+  );
+  // 키 오류처럼 포털이 답한 실패는 기다리지 않는다
+  const denied = async () => new Response('<OpenAPI_ServiceResponse><cmmMsgHeader><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></cmmMsgHeader></OpenAPI_ServiceResponse>');
+  const slept = [];
+  await assert.rejects(refresh({ root, key: 'k', fetchImpl: denied, sleep: async ms => { slept.push(ms); }, runner: async () => 0 }), /SERVICE_KEY_IS_NOT_REGISTERED_ERROR/);
+  assert.deepEqual(slept, []);
 });
 
 // ---------- 알림 이슈 ----------
