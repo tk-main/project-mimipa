@@ -54,7 +54,7 @@ export function failureBody({ runUrl, step, now = Date.now() }) {
     `- 실행 기록: ${runUrl}`,
     '',
     '먼저 실행 기록의 빨간 단계를 열어 보세요. 자주 있는 원인:',
-    '- `공공데이터포털에 닿지 못함`·시간 초과: 포털 장애나 지연. 보통 다음 실행(6시간 뒤)에 저절로 풀립니다.',
+    '- `공공데이터포털에 닿지 못함`·`fetch failed`·시간 초과: 포털 장애나 지연(몇 분 동안 다시 시도한 뒤에도 안 된 경우). 보통 다음 실행(6시간 뒤)에 저절로 풀립니다.',
     '- `SERVICE_KEY_IS_NOT_REGISTERED_ERROR`·`키로 정상 응답을 받지 못함`: 저장소 Secrets의 `DATA_GO_KR_KEY`나 활용신청 상태(기간 만료 포함)를 확인하세요.',
     '- `LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR`: 하루 호출 한도 초과. 다음 날 풀립니다.',
     '- `npm test` 실패나 XML 형식 오류: 병무청 응답 형식이 바뀌었을 수 있습니다. 사람이 확인해야 합니다.',
