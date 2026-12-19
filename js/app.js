@@ -950,4 +950,4 @@ async function start() {
   }
 }
 start();
-setupFeedback({ isChatOpen: () => !drawer.hidden, mimi: mimiSvg }); // 시연 피드백: 맨 위 안내 줄·푸터 버튼·/feedback 안내(받는 곳이 설정됐을 때만 보임)
+setupFeedback({ isChatOpen: () => !drawer.hidden, mimi: mimiSvg }); // 베타 피드백: 맨 위 안내 줄·푸터 버튼·/feedback 안내(받는 곳이 설정됐을 때만 보임)
