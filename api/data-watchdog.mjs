@@ -1,13 +1,13 @@
 // Vercel 예약 함수(하루 1번, vercel.json crons): GET /api/data-watchdog
 // 자료 자동 갱신(GitHub Actions, .github/workflows/data-refresh.yml)이 조용히 멈췄는지 바깥에서 확인한다.
 // GitHub 예약 작업은 실패 없이 아예 안 돌 수 있다(60일 비활동 자동 꺼짐, 혼잡 시 건너뜀). 그러면 실패 알림도 오지 않으므로 여기서 잡는다.
-// - 문제(예약이 비활동으로 꺼짐, 30시간 넘게 성공한 실행 없음)가 있으면 의견함 저장소(FEEDBACK_GITHUB_REPO, 기본 tk2026mainq/mimipa-feedback)에
+// - 문제(예약이 비활동으로 꺼짐, 30시간 넘게 성공한 실행 없음)가 있으면 의견함 저장소(FEEDBACK_GITHUB_REPO, 기본 tk-main/mimipa-feedback)에
 //   '[자료 갱신 감시]' 이슈를 연다(FEEDBACK_GITHUB_TOKEN, 이미 있는 Issues 쓰기 토큰). 다시 정상이 되면 그 이슈를 닫는다.
 // - CRON_SECRET 환경 변수가 있으면 Vercel이 보내는 Authorization 헤더가 맞을 때만 실행한다.
 // - 워크플로가 아직 main에 없으면(병합 전) 아무것도 하지 않는다.
 export const WATCH_TITLE = '[자료 갱신 감시] 병무청 자료 자동 갱신이 멈췄습니다';
 export const MAX_SILENCE_MS = 30 * 3_600_000;
-const DEFAULT_REPO = 'tk2026mainq/project-mimipa', DEFAULT_FEEDBACK_REPO = 'tk2026mainq/mimipa-feedback', WORKFLOW = 'data-refresh.yml';
+const DEFAULT_REPO = 'tk-main/project-mimipa', DEFAULT_FEEDBACK_REPO = 'tk-main/mimipa-feedback', WORKFLOW = 'data-refresh.yml';
 const kst = ms => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
 
 export function createWatchdog({ fetchImpl = fetch, now = Date.now } = {}) {

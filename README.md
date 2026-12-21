@@ -111,7 +111,7 @@ node scripts/refresh-data.mjs              # 자동 갱신과 같은 과정(받�
 | `LLM_MODEL` | 사용할 Gemini 모델(선택) | `gemini-3.5-flash-lite` |
 | `DATA_GO_KR_KEY` | 접수현황 조회(`api/status.mjs`), 데이터 사본 갱신(`scripts/fetch-data.mjs`). 자동 갱신용으로 **GitHub 저장소 Secrets에도** 같은 이름으로 넣습니다 | 상세 화면의 접수현황 대신 병무청 링크가 보입니다. Secrets에 없으면 자동 갱신이 실패 이슈를 엽니다 |
 | `FEEDBACK_GITHUB_TOKEN` | 의견 보내기와 미미 오류 기록(`api/feedback.mjs`). 받는 비공개 저장소의 이슈 쓰기 권한만 준 토큰 | 의견 보내기 버튼이 보이지 않고 기록도 남지 않습니다 |
-| `FEEDBACK_GITHUB_REPO` | 의견을 받을 저장소(선택) | `tk2026mainq/mimipa-feedback` |
+| `FEEDBACK_GITHUB_REPO` | 의견을 받을 저장소(선택) | `tk-main/mimipa-feedback` |
 | `CRON_SECRET` | 자동 갱신 멈춤 감시(`api/data-watchdog.mjs`)를 Vercel 예약 실행만 부를 수 있게 함(선택, 권장) | 누구나 감시 주소를 부를 수 있습니다(같은 알림을 중복으로 열지는 않음) |
 
 ## 배포
@@ -148,7 +148,7 @@ tests/                        테스트
 
 ## 기여
 
-자료 오류 신고, 버그 제보, 제안 모두 [Issue](https://github.com/tk2026mainq/project-mimipa/issues/new/choose)로 남겨 주세요. 코드 기여 방법은 [기여 안내](CONTRIBUTING.md), 보안 문제는 [보안 안내](SECURITY.md)를 따라 비공개로 알려 주세요.
+자료 오류 신고, 버그 제보, 제안 모두 [Issue](https://github.com/tk-main/project-mimipa/issues/new/choose)로 남겨 주세요. 코드 기여 방법은 [기여 안내](CONTRIBUTING.md), 보안 문제는 [보안 안내](SECURITY.md)를 따라 비공개로 알려 주세요.
 
 - 공개 저장소입니다. API 키, `.env`, 개인정보(실명·연락처·대화 내용)는 커밋하지 않습니다.
 - 정보를 추가할 때는 출처와 확인일을 함께 적고, 확인하지 못한 항목은 `확인 필요`로 둡니다.

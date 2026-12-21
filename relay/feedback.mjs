@@ -2,7 +2,7 @@
 // - 운영자(와 작업을 돕는 AI)가 같은 곳(이슈)에서 읽는다. 공개 저장소(project-mimipa)와는 따로라 내용이 공개되지 않는다.
 // - 우리 서버에는 아무것도 저장하지 않는다(DB 없음).
 // - Vercel 환경 변수: FEEDBACK_GITHUB_TOKEN(비밀) = 피드백 저장소 하나에 Issues 읽기·쓰기만 허용한 토큰.
-//   FEEDBACK_GITHUB_REPO(선택) = 받을 저장소, 기본값 tk2026mainq/mimipa-feedback. 토큰이 없으면 버튼이 숨는다.
+//   FEEDBACK_GITHUB_REPO(선택) = 받을 저장소, 기본값 tk-main/mimipa-feedback. 토큰이 없으면 버튼이 숨는다.
 // - 피드백마다 보낸 때 상태(화면·기기·사이트 버전·시각)를 자동으로 붙인다. 개인정보(IP 등)는 넣지 않는다.
 // - 남용 방지: 같은 사이트에서 온 요청만, 글 길이 제한, 숨은 칸(봇 걸러내기), IP당 10분에 3번, 전체 시간당 60번.
 //   서버리스 인스턴스마다 따로 세는 '최선 노력' 제한이다.
@@ -15,7 +15,7 @@ export const GLOBAL_PER_HOUR = 150; // 이슈 수 기준(상세 의견은 한 �
 const MAX_BYTES = 24 * 1024; // 상세 모드 5칸 × 500자, 미미 대화 기록(원래 답 4,000자)까지
 const PAGES = new Set(['시작 화면', '입대 안내', '내 프로필', '군사특기 찾기', '후보 목록', '비교함', '군사특기 상세', '미미에게 묻기', '기타']);
 
-export const DEFAULT_REPO = 'tk2026mainq/mimipa-feedback';
+export const DEFAULT_REPO = 'tk-main/mimipa-feedback';
 // 토큰과 저장소 이름이 맞는 모양일 때만 받는다. 아니면 null(버튼을 숨김).
 export function issueTarget(env = {}) {
   const token = typeof env.FEEDBACK_GITHUB_TOKEN === 'string' ? env.FEEDBACK_GITHUB_TOKEN.trim() : '';
