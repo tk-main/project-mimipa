@@ -1,4 +1,4 @@
-// Vercel 서버리스 함수: /api/feedback — 지인 피드백을 비공개 GitHub 저장소(기본 tk2026mainq/mimipa-feedback)에 이슈로 넘긴다(relay/feedback.mjs).
+// Vercel 서버리스 함수: /api/feedback — 지인 피드백을 비공개 GitHub 저장소(기본 tk-main/mimipa-feedback)에 이슈로 넘긴다(relay/feedback.mjs).
 // 토큰은 Vercel 환경 변수 FEEDBACK_GITHUB_TOKEN에만 둔다. 코드·브라우저에는 노출되지 않는다.
 import { createFeedback } from '../relay/feedback.mjs';
 

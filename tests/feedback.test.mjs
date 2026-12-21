@@ -6,7 +6,7 @@ import { TOPICS, SITUATIONS } from '../relay/feedback.mjs';
 
 const TOKEN = 'github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz';
 const ORIGIN = 'https://project-mimipa.vercel.app';
-const DEPLOY = { VERCEL_GIT_COMMIT_SHA: 'abcdef1234567890abcdef1234567890abcdef12', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_ENV: 'production', VERCEL_GIT_REPO_OWNER: 'tk2026mainq', VERCEL_GIT_REPO_SLUG: 'project-mimipa' };
+const DEPLOY = { VERCEL_GIT_COMMIT_SHA: 'abcdef1234567890abcdef1234567890abcdef12', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_ENV: 'production', VERCEL_GIT_REPO_OWNER: 'tk-main', VERCEL_GIT_REPO_SLUG: 'project-mimipa' };
 const env = (extra = {}) => ({ FEEDBACK_GITHUB_TOKEN: TOKEN, ALLOWED_ORIGINS: ORIGIN, CLIENT_IP: '1.2.3.4', ...DEPLOY, ...extra });
 const post = (body, headers = {}) => new Request(`${ORIGIN}/api/feedback`, {
   method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', ...headers },
@@ -51,7 +51,7 @@ test('feedback becomes an issue: escaped text, no mentions, sending state attach
     '#### 보낸 때 상태(자동)',
     '- 화면: 후보 목록 (`#/candidates`)',
     '- 기기: 휴대폰 · 390×844 · Safari',
-    `- 사이트 버전: [abcdef1 (main, 운영)](https://github.com/tk2026mainq/project-mimipa/commit/${DEPLOY.VERCEL_GIT_COMMIT_SHA})`,
+    `- 사이트 버전: [abcdef1 (main, 운영)](https://github.com/tk-main/project-mimipa/commit/${DEPLOY.VERCEL_GIT_COMMIT_SHA})`,
     '- 받은 시각: 2026-12-12 19:23 (한국시간)',
     '- 들어온 길: 일반 주소',
   ].join('\n'));

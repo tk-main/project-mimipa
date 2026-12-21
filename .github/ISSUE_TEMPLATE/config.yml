@@ -4,5 +4,5 @@ contact_links:
     url: https://www.mma.go.kr
     about: 지원 자격과 모집 일정의 최종 확인은 병무청 공식 공고에서 해 주세요.
   - name: 보안 문제 알리기
-    url: https://github.com/tk2026mainq/project-mimipa/security/advisories/new
+    url: https://github.com/tk-main/project-mimipa/security/advisories/new
     about: 보안 문제는 공개 이슈 대신 비공개로 알려 주세요.
