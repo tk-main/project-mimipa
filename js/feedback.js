@@ -1,4 +1,4 @@
-// 시연(데모) 피드백: 맨 위 '시연 안내 줄'의 의견 보내기 버튼 + 푸터 버튼 → 사이트 안 창.
+// 베타 피드백: 맨 위 '베타 안내 줄'의 의견 보내기 버튼 + 푸터 버튼 → 사이트 안 창.
 // - 간단 모드: 한 줄 의견. 상세 모드: 주제별로 여러 건 + 선택 질문(지금 상황, 도움 정도 1~10).
 // - 서버(api/feedback.mjs)가 받는 곳(비공개 GitHub 저장소)이 설정돼 있다고 답할 때만 보인다.
 // - 안내 줄은 헤더 위에 있고 따라 내려오지 않아서, 화면을 가리거나 미미(오른쪽 아래)와 겹치지 않는다.
@@ -81,7 +81,7 @@ const dialogMarkup = () => `
       <h2 id="feedback-title">의견 보내기</h2>
       <button type="button" class="feedback-close" data-feedback-close aria-label="닫기">×</button>
     </div>
-    <p class="feedback-lead" data-simple-only>지금 보고 계신 미미파는 시연용이에요. 써 보면서 불편했던 점, 헷갈린 말, 있었으면 하는 기능을 짧게 남겨 주세요.</p>
+    <p class="feedback-lead" data-simple-only>지금 보고 계신 미미파는 베타 버전이에요. 써 보면서 불편했던 점, 헷갈린 말, 있었으면 하는 기능을 짧게 남겨 주세요.</p>
     <p class="feedback-lead" data-detail-only hidden>주제가 다른 의견은 칸을 나눠 적어 주세요. 칸마다 따로 정리해서 읽어요.</p>
 
     <div data-simple-only>
@@ -242,13 +242,13 @@ function mount({ footer, header, isChatOpen, request, storage, mimi }) {
     finally { submit.disabled = false; submit.textContent = '보내기'; }
   });
 
-  // 맨 위 시연 안내 줄: 처음 들어온 사람 눈에 바로 띄고, 스크롤하면 같이 올라가서 화면을 가리지 않는다.
+  // 맨 위 베타 안내 줄: 처음 들어온 사람 눈에 바로 띄고, 스크롤하면 같이 올라가서 화면을 가리지 않는다.
   const bar = document.createElement('div');
   bar.className = 'demo-bar';
-  bar.innerHTML = `<div class="demo-bar-inner"><button type="button" class="demo-badge demo-intro" aria-haspopup="dialog" aria-label="시연판 안내 다시 보기" title="미미파 소개와 의견 보내는 법 다시 보기">시연판<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><p><span class="demo-long">지금 보고 계신 미미파는 시연용이에요. 써 보고 느낀 점을 들려주세요.</span><span class="demo-short">써 보고 의견을 들려주세요</span></p><button type="button" class="demo-feedback">${ICON}의견 보내기</button></div>`;
+  bar.innerHTML = `<div class="demo-bar-inner"><button type="button" class="demo-badge demo-intro" aria-haspopup="dialog" aria-label="베타 안내 다시 보기" title="미미파 소개와 의견 보내는 법 다시 보기">베타<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><p><span class="demo-long">지금 보고 계신 미미파는 베타 버전이에요. 써 보고 느낀 점을 들려주세요.</span><span class="demo-short">써 보고 의견을 들려주세요</span></p><button type="button" class="demo-feedback">${ICON}의견 보내기</button></div>`;
   (header || document.body.firstElementChild).before(bar);
   bar.querySelector('.demo-feedback').addEventListener('click', open);
-  // 맨 왼쪽 '시연판' 표시: 누르면 /feedback으로 처음 들어왔을 때 본 안내 팝업을 언제든 다시 연다.
+  // 맨 왼쪽 '베타' 표시: 누르면 /feedback으로 처음 들어왔을 때 본 안내 팝업을 언제든 다시 연다.
   const openInvite = inviteDialog(open, mimi);
   bar.querySelector('.demo-intro').addEventListener('click', openInvite);
 
@@ -267,7 +267,7 @@ function mount({ footer, header, isChatOpen, request, storage, mimi }) {
   }
 }
 
-// 프로젝트 소개·부탁·방법 팝업. 피드백 요청 주소로 온 사람에게 한 번 보여 주고, '시연판'을 누르면 다시 연다.
+// 프로젝트 소개·부탁·방법 팝업. 피드백 요청 주소로 온 사람에게 한 번 보여 주고, '베타'를 누르면 다시 연다.
 // 여는 함수를 돌려준다(창은 처음 열 때 한 번만 만든다).
 function inviteDialog(openFeedback, mimi) {
   let invite = null, opener = null;
@@ -285,8 +285,8 @@ function inviteDialog(openFeedback, mimi) {
       <div class="invite-hero">
         <div class="invite-mimi" aria-hidden="true">${mimi()}</div>
         <div>
-          <span class="demo-badge">시연판</span>
-          <h2 id="invite-title" tabindex="-1">미미파 시연에 와 주셔서 고마워요</h2>
+          <span class="demo-badge">베타</span>
+          <h2 id="invite-title" tabindex="-1">미미파 베타에 와 주셔서 고마워요</h2>
           <p>전공·자격증만 알려 주면, AI 도우미 <strong>미미</strong>가 병무청 공식 자료로 나에게 맞는 군사특기를 함께 찾아 줘요.</p>
         </div>
       </div>
@@ -327,7 +327,7 @@ function inviteDialog(openFeedback, mimi) {
       invite.close();
       if (action === 'feedback') openFeedback({ currentTarget: document.querySelector('.demo-feedback') });
     });
-    // 닫으면 '시연판'으로 다시 열었던 경우 그 버튼으로 초점을 돌려준다(처음 자동으로 뜬 경우는 그대로).
+    // 닫으면 '베타'로 다시 열었던 경우 그 버튼으로 초점을 돌려준다(처음 자동으로 뜬 경우는 그대로).
     invite.addEventListener('close', () => { if (opener && !document.querySelector('dialog[open]')) opener.focus(); });
     return invite;
   }
