@@ -1,6 +1,6 @@
 {"meta": {
  "source": "https://www.data.go.kr/data/15031295/openapi.do",
- "fetchedAt": "2026-12-21T00:21:31.003Z",
+ "fetchedAt": "2026-12-21T09:41:37.163Z",
  "from": "20251221",
  "to": "20261221",
  "rule": "접수종료일이 from 이상 to 미만인 회차의 접수인원(jeopsuPcnt) 합계. 군·특기코드·특기명이 모두 같은 행만 더함.",
