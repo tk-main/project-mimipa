@@ -189,13 +189,29 @@ export const DUTY_LINKS = {
   해병: ['https://mma.go.kr/contents.do?mc=mma0000458', '병무청 해병대 모집안내'],
   공군: ['https://mma.go.kr/contents.do?mc=mma0000465', '병무청 공군 모집안내'],
 };
+// 육군은 모집구분마다 병무청 설명 목록이 따로 있다(dutyList.do의 mojip_gbcd, 2026-12-20 확인). 특기코드가 목록의 특기번호와 같아서
+// 정확한 목록으로 보내고, 주소 끝 텍스트 조각(#:~:text=특기번호)으로 크롬·엣지에서는 그 줄로 바로 내려가 노랗게 표시된다.
+// 동반입대병·연고지복무병·직계가족병은 병무청 설명 목록이 없어 위의 기본 링크를 쓴다. mc는 병무청 메뉴 자리(없으면 목록이 안 그려진 적 있음).
+const ARMY_DUTY_LISTS = { 기술행정병: '1', 카투사: '3', 어학병: '4', 전문특기병: '5', 임기제부사관: '9', 취업맞춤특기병: 'C' };
+export function dutyLink(position) {
+  const list = position.군 === '육군' && ARMY_DUTY_LISTS[position.모집구분];
+  const code = String(position.특기코드 ?? '').trim();
+  if (!list || !code) return null;
+  return {
+    url: `https://mma.go.kr/conscription/recruit_service/procedure/army/S_board_text.do?mc=mma0000388&gun_gbcd=1&mojip_gbcd=${list}#:~:text=${encodeURIComponent(code)}`,
+    label: `병무청 육군 ${position.모집구분} 군사특기 설명`,
+    code,
+  };
+}
 export function aboutDuty(position) {
-  const [url, label] = DUTY_LINKS[position.군] ?? [URLS.mma, '병무청 누리집'];
-  const where = position.군 === '육군' ? '목록에서 특기명을 누르면' : '‘군사특기임무 및 설명’ 탭에서 특기명을 누르면';
+  const exact = dutyLink(position);
+  const [url, label] = exact ? [exact.url, exact.label] : DUTY_LINKS[position.군] ?? [URLS.mma, '병무청 누리집'];
+  const where = exact ? `목록의 특기번호 <strong>${escape(exact.code)}</strong> 줄에서 특기명을 누르면`
+    : position.군 === '육군' ? '목록에서 특기명을 누르면' : '‘군사특기임무 및 설명’ 탭에서 특기명을 누르면';
   return `<section class="panel detail-about" aria-labelledby="about-title"><h2 id="about-title">이 군사특기는 어떤 일을 하나요?</h2>
     <p>병무청 군사특기 설명에 <strong>${escape(position.특기명)}</strong>의 직무개요와 임무, 신체요건이 나와 있어요. ${where} 볼 수 있어요.</p>
     <a class="button primary" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}에서 하는 일 보기${EXTERNAL_ICON}</a>
-    <p class="hint">미미파는 업무 설명을 따로 만들지 않고 병무청 원문으로 연결해 드려요.</p></section>`;
+    <p class="hint">미미파는 업무 설명을 따로 만들지 않고 병무청 원문으로 연결해 드려요.${exact ? ' 크롬·엣지에서는 그 줄이 노랗게 표시돼요.' : ''}</p></section>`;
 }
 
 // 상세 화면 맨 위 '한눈에 보기'. 값은 아래 자세히 영역과 같은 원문이고, 항목별 출처는 아래에 그대로 둔다.
