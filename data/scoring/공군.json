@@ -1,6 +1,6 @@
 {"meta": {
  "source": "https://www.data.go.kr/data/3066490/openapi.do",
- "fetchedAt": "2026-12-22T09:42:18.163Z",
+ "fetchedAt": "2026-12-22T20:27:59.707Z",
  "totalCount": 419035,
  "군": "공군",
  "rule": "군·특기코드·특기명별 자료 내 최신 년도·회차의 배점 기준만 보관. 값은 원문. table은 tables의 번호.",
