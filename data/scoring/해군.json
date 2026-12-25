@@ -1,6 +1,6 @@
 {"meta": {
  "source": "https://www.data.go.kr/data/3066490/openapi.do",
- "fetchedAt": "2026-12-24T09:42:32.287Z",
+ "fetchedAt": "2026-12-25T00:19:34.450Z",
  "totalCount": 419035,
  "군": "해군",
  "rule": "군·특기코드·특기명별 자료 내 최신 년도·회차의 배점 기준만 보관. 값은 원문. table은 tables의 번호.",
