@@ -124,9 +124,15 @@ function renderInline(text, values, used) {
 // 자리표시 뒤 조사를 고치고 표식으로 바꾼다. 반환 값은 표식(\0v3\1)이 들어간 글.
 // 특기 ref(s1 등)는 도구 호출용이라 답변에서는 괄호째 지운다.
 // 괄호 없이 문장 속에 {s1}을 값처럼 쓰면('모집은 {s1}예요') 지워도 문장이 깨지므로 남겨 두고, 검사에서 그 문장을 뺀다.
+const UNIT_AFTER = /\u0000(v\d+)\u0001(회차|시간|퍼센트|개|명|점|회|번|일|분|년|월|%|건|차)/g;
 const REF = /\s*[(（]\s*(?:ref\s*[:：]?\s*)?(?:\{\{?\s*s\d+\s*\}?\}|s\d+)\s*[)）]/gi;
 function markPlaceholders(raw, values) {
   let text = raw.replace(REF, '').replace(PLACEHOLDER, (_, a, b, c) => `\u0000${(a || b || c).toLowerCase()}\u0001`);
+  // 값에 이미 단위가 붙어 있는데 모델이 '{v1}개'처럼 단위를 또 쓰면 '157개개'가 되므로 뒤 단위를 지운다.
+  text = text.replace(UNIT_AFTER, (whole, id, unit) => {
+    const value = String(values.get(id)?.value ?? '').trim();
+    return value.endsWith(unit) ? `\u0000${id}\u0001` : whole;
+  });
   text = text.replace(/\u0000(v\d+)\u0001([가-힣]{1,3})/g, (whole, id, after) => {
     const entry = values.get(id);
     const match = entry && PARTICLE_AFTER.exec(after);

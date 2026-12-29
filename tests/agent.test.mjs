@@ -32,6 +32,13 @@ test('placeholders are filled with official values and Korean particles follow t
   }
 });
 
+test('a unit the value already has is not repeated after the placeholder', () => {
+  const units = new Map([entry('v1', '157개'), entry('v2', '2027년 1월'), entry('v3', '30명'), entry('v4', '12')]);
+  assert.equal(finalizeAgentAnswer('연결된 군사특기는 {v1}개예요. 입영은 {v2}월이고 모집은 {v3}명이에요.', { values: units }).plain,
+    '연결된 군사특기는 157개예요. 입영은 2027년 1월이고 모집은 30명이에요.');
+  assert.equal(finalizeAgentAnswer('후보로 {v1}개가 있어요. 이번은 {v4}회차예요.', { values: units }).plain, '후보로 157개가 있어요. 이번은 12회차예요.');
+});
+
 test('only problem sentences are removed: invented numbers, unknown ids, links and pass predictions', () => {
   const raw = [
     '사이버작전병 접수는 {v1}에 시작해요.',
